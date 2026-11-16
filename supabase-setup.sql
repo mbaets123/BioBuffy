@@ -1,6 +1,11 @@
 -- ============================================
 -- Biologie Leeromgeving - Database Setup
 -- ============================================
+-- LET OP: dit is de allereerste opzet, met voorbeelddata. De echte database is
+-- daarna gegroeid (o.a. paragraphs.slide_url, paragraphs.is_extra, tabel ai_usage)
+-- en dit bestand is daar niet op bijgewerkt. Gebruik het niet om de database opnieuw
+-- op te bouwen. Het actuele schema staat in PROJECT-CONTEXT.md; de openstaande
+-- beveiligingsstappen in supabase-hardening.sql.
 
 -- Tabellen aanmaken
 CREATE TABLE chapters (

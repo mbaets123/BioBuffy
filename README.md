@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Biologie met Buffy
 
-## Getting Started
+Online leeromgeving voor biologie, leerjaar 1 vmbo-t/havo (Grescollege). Per paragraaf: een
+videoles, een samenvatting, kernbegrippen, oefenvragen op vier niveaus en Buffy, een AI-hulp
+die uitlegt, overhoort en open antwoorden nakijkt. Per hoofdstuk is er een oefentoets.
 
-First, run the development server:
+De actuele stand van het project, de architectuur en wat er nog open staat: zie
+[PROJECT-CONTEXT.md](PROJECT-CONTEXT.md).
+
+## Lokaal draaien
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Maak eerst een `.env.local` met:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variabele | Waarvoor |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL van het Supabase-project |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publieke key, alleen leesrechten |
+| `OPENROUTER_API_KEY` | key voor de AI-routes. Alleen op de server, nooit met `NEXT_PUBLIC_` |
+| `SUPABASE_SERVICE_ROLE_KEY` | optioneel, alleen op de server. Zie `supabase-hardening.sql` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`.env*` staat in `.gitignore`. Zet nooit een key in de code of in een commit.
 
-## Learn More
+## Controleren vóór een commit
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx tsc --noEmit   # types
+npm run lint       # moet op 0 fouten en 0 waarschuwingen blijven
+npm run build      # heeft een bereikbare database nodig: de homepage wordt vooraf gerenderd
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres) ·
+OpenRouter voor de AI · gehost op Vercel.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Dit is een nieuwere Next.js dan de meeste voorbeelden op internet. Bij twijfel over een API:
+kijk in `node_modules/next/dist/docs/`.

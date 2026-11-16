@@ -1,180 +1,176 @@
-# Biologie met GresGekko - Project Context
+# Biologie met Buffy — projectdocument
 
-> Dit bestand bevat alle essentiële context voor het project. Lees dit bestand bij het starten van een nieuw gesprek.
+> Eén plek voor de stand van het project. Lees dit aan het begin van een sessie en werk het
+> bij na een afgeronde stap, een besluit of een blokkade.
+> Laatst bijgewerkt: 16 november 2026.
 
-## Project Overzicht
+## Doel
 
-- **Naam**: Biologie met GresGekko
-- **Doel**: AI-ondersteunde biologie-leeromgeving voor vmbo-havo leerjaar 1 (Grescollege)
-- **Maker**: Mike Baets (mbaets123@gmail.com)
-- **Projectpad**: `C:\Users\MBaet\Desktop\Biologie leerjaar 1\biologie-leeromgeving`
+Een gratis leeromgeving waarmee leerlingen uit leerjaar 1 vmbo-t/havo van het Grescollege
+thuis biologie kunnen oefenen. Per paragraaf: videoles, samenvatting, kernbegrippen,
+oefenvragen op vier niveaus en Buffy, een AI-hulp. Per hoofdstuk een oefentoets met cijfer.
+Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de server.
 
-## Tech Stack
+## Stand op 16 november 2026
 
-- **Framework**: Next.js 16.2.6 (App Router, Turbopack)
-- **Taal**: TypeScript
-- **Styling**: Tailwind CSS 4 met OKLCH kleuren
-- **UI**: shadcn/ui components
-- **Database**: Supabase PostgreSQL (project ID: `nnpzxphodimipscrvvbg`)
-- **AI Chat**: OpenRouter API (model: `openai/gpt-4.1-nano`) via SSE streaming
-- **Hosting**: Vercel
-- **Fonts**: Kanit (body), Titan One (headings)
+- **Live-status:** de site staat tijdelijk offline; het Supabase-project is geparkeerd.
+- **Laatste werk:** volledige review van code en gedrag, met reparaties (zie "Afgerond").
+  Het staat op branch `claude/clever-volhard-bc143f`, nog niet op `main`.
+- **Volgende actie:** zie "Voordat de site weer live gaat".
 
-## Brandkleuren
+## Voordat de site weer live gaat
 
-- **Donkerblauw (gres-blue)**: `oklch(0.35 0.12 260)` / hex ~`#1B3A5C`
-- **Goudgeel (gres-yellow)**: `oklch(0.80 0.16 85)` / hex ~`#C9A227`
+In deze volgorde. De eerste twee zijn beveiliging en kunnen niet vanuit de code.
 
-## Projectstructuur
+1. **Supabase:** project activeren en `supabase-hardening.sql` stap 1 draaien. Zolang dat
+   niet gebeurd is, kan iedereen met de publieke key lesstof en video-links overschrijven.
+2. **OpenRouter:** een bestedingslimiet op de API-key zetten. De rate limiting in de app
+   remt gewoon gebruik, maar houdt geen gerichte aanval tegen (zie "Bekende beperkingen").
+3. **Vercel:** de branch mergen naar `main` en na de deploy op productie controleren:
+   homepage, een paragraaf, één chatbericht, één AI-vraag, een korte oefentoets.
+4. Skill `VC-launch-check` draaien en de bevindingen afhandelen of bewust accepteren.
+
+## Open besluiten
+
+| Vraag | Waarom het een besluit is |
+|---|---|
+| Ongebruikte code verwijderen? (`src/data/chapters.ts`, `ui/badge`, `ui/dialog`, `ui/scroll-area`, `ui/sheet`, `public/grescollege-logo.png`, de standaard-svg's van Next) | Bestanden verwijderen doen we niet zonder akkoord |
+| PowerPoints (306 MB in `public/slides`) uit de repo halen naar Supabase Storage? | Raakt de database (`slide_url`) en de opslag; nu gaat elke deploy 306 MB mee |
+| Harde rate limiting met gedeelde opslag (bv. Upstash Redis)? | Nieuwe dependency en een extern account |
+| Staat "meneer De Vries" in Buffy's achtergrondverhaal voor een echt persoon? | Zo ja: toestemming vragen of de naam vervangen |
+| Overstappen van `unstable_cache` naar `use cache`? | Next 16 raadt het aan; het is een architectuurkeuze, geen reparatie |
+
+## Architectuur
 
 ```
 src/
 ├── app/
-│   ├── layout.tsx                    # Root layout met fonts, metadata
-│   ├── page.tsx                      # Homepage met hoofdstukken-overzicht
-│   ├── globals.css                   # Tailwind config, OKLCH variabelen, animaties
-│   ├── api/chat/route.ts             # AI chat endpoint (SSE streaming, rate limiting)
-│   └── hoofdstuk/
-│       ├── [chapterId]/page.tsx      # Hoofdstuk-overzicht met paragraaflijst
-│       └── [chapterId]/[paragraphId]/page.tsx  # Paragraaf-detail pagina
+│   ├── layout.tsx, page.tsx              homepage (vooraf gerenderd, elke minuut ververst)
+│   ├── error.tsx, not-found.tsx          foutpagina's met Buffy
+│   ├── hoofdstuk/[chapterId]/            hoofdstukoverzicht + oefentoets
+│   ├── hoofdstuk/[chapterId]/[paragraphId]/   paragraaf: video, samenvatting, chat, vragen
+│   └── api/
+│       ├── chat/                         Buffy, streamt het antwoord
+│       ├── generate-question/            maakt een nieuwe oefenvraag
+│       └── evaluate-answer/              kijkt een open antwoord na
 ├── components/
-│   ├── ai/AIBuddyChat.tsx           # Chat component met GresGekko (react-markdown)
-│   ├── chapter/ChapterCard.tsx       # Hoofdstuk-kaart op homepage
-│   ├── layout/
-│   │   ├── Header.tsx                # Sticky header met logo, Hoofdmenu, DarkModeToggle
-│   │   ├── Footer.tsx                # Compacte footer
-│   │   └── DarkModeToggle.tsx        # Dark/light mode schakelaar
-│   ├── paragraph/ParagraphSidebar.tsx # Zijbalk met paragraaf-navigatie
-│   ├── questions/
-│   │   ├── QuestionSection.tsx       # Vragen-sectie met pill-tabs per niveau
-│   │   └── QuestionCard.tsx          # Individuele vraagkaart
-│   ├── search/SearchBar.tsx          # Zoekbalk
-│   └── ui/
-│       ├── ParagraphProgress.tsx     # Groen vinkje bij bezochte paragrafen (localStorage)
-│       ├── MarkVisited.tsx           # Markeert paragraaf als bezocht in localStorage
-│       ├── ConceptChip.tsx           # Begrippen-chip met tooltip
-│       ├── highlight-text.tsx        # Tekst highlighter
-│       └── (shadcn components)       # button, card, badge, dialog, etc.
-├── lib/
-│   ├── data.ts                       # Data-fetching met unstable_cache (revalidate: 60s)
-│   ├── questions.ts                  # Vragen ophalen uit Supabase
-│   ├── supabase.ts                   # Supabase client
-│   └── utils.ts                      # cn() utility
-├── data/chapters.ts                  # Fallback/statische chapter data
-└── types/index.ts                    # TypeScript interfaces
+│   ├── ai/AIBuddyChat.tsx                chat met Buffy
+│   ├── questions/                        QuestionSection, QuestionCard, AIQuestionGenerator,
+│   │                                     ToetsMode, ChapterToetsSection
+│   ├── layout/, chapter/, paragraph/, search/, ui/
+└── lib/
+    ├── data.ts, questions.ts             lezen uit Supabase, 60 seconden gecachet
+    ├── paragraph-context.ts              lesstof voor de AI-routes, 5 minuten gecachet
+    ├── ai-config.ts                      model, limieten, OpenRouter-instellingen
+    ├── api-helpers.ts                    validatie die alle routes delen
+    ├── rate-limit.ts                     teller per IP, in het geheugen
+    ├── text-utils.ts                     antwoorden vergelijken, schudden
+    ├── use-stored-state.ts               opslag in de browser (voortgang, chat, toets)
+    └── supabase-server.ts, youtube.ts, chapter-colors.ts, utils.ts
 ```
 
-## Database Schema (Supabase)
+**Hoe de data stroomt.** Alle databasetoegang loopt via de server (`supabase-server.ts`); de
+browser praat nooit rechtstreeks met Supabase. De AI wordt alleen vanaf de server aangeroepen,
+via OpenRouter. De browser kent dus geen enkele key.
 
-### Tabellen
+**Wat de browser onthoudt** (localStorage, per apparaat, niets op de server):
 
-**chapters**
-- `id` (text, PK) - bijv. "1", "2", etc.
-- `title` (text)
-- `description` (text)
-- `order` (int)
-- `icon` (text) - emoji
+| Sleutel | Inhoud |
+|---|---|
+| `biobuffy-progress-v2-<paragraaf>` | per vraag: goed, fout of open |
+| `biobuffel-chat-<paragraaf>` | het gesprek met Buffy, maximaal 40 berichten |
+| `biobuffel-toets-<hoofdstuk>` | een lopende oefentoets, tot hij is ingeleverd |
+| `theme` | licht of donker |
 
-**paragraphs**
-- `id` (text, PK) - bijv. "5-1", "5-2"
-- `chapter_id` (text, FK -> chapters)
-- `title` (text)
-- `order` (int)
-- `video_url` (text)
-- `transcript` (text) - volledige videoles transcript
-- `infographic_url` (text) - pad naar `/infographics/X-Y.png|jpg`
-- `is_extra` (boolean)
+**AI.** Model en instellingen staan op één plek: `src/lib/ai-config.ts`. Nu
+`google/gemini-3.5-flash-lite` via OpenRouter. Buffy's karakter en de veiligheidsregels staan
+in `src/app/api/chat/route.ts`.
 
-**learning_goals**
-- `paragraph_id` (text, FK -> paragraphs)
-- `text` (text)
-- `order` (int)
+## Database (Supabase, project `nnpzxphodimipscrvvbg`)
 
-**concepts**
-- `paragraph_id` (text, FK -> paragraphs)
-- `term` (text)
-- `definition` (text)
-- `order` (int)
+| Tabel | Kolommen die de code gebruikt |
+|---|---|
+| `chapters` | id, title, description, order, icon |
+| `paragraphs` | id (bv. `5-1`), chapter_id, title, order, video_url, transcript, infographic_url, slide_url, is_extra |
+| `learning_goals` | paragraph_id, text (`**vet**` wordt geel gemarkeerd), order |
+| `concepts` | paragraph_id, term, definition, order |
+| `questions` | id, paragraph_id, type (`multiple-choice`, `open`, `fill-in`), difficulty 1-4, question, options, answer, explanation |
+| `ai_usage` | route, paragraph_id, difficulty, question_type, score — alleen tellingen, geen tekst van leerlingen |
 
-**questions**
-- `id` (int, PK)
-- `paragraph_id` (text, FK -> paragraphs)
-- `type` (text) - "multiple-choice", "open", "fill-in"
-- `difficulty` (int) - 1-4
-- `question` (text)
-- `options` (text[]) - alleen bij multiple-choice
-- `answer` (text)
-- `explanation` (text)
+`supabase-setup.sql` is de allereerste opzet en loopt achter op de echte database (mist onder
+meer `slide_url`, `is_extra` en `ai_usage`). `supabase-hardening.sql` bevat de openstaande
+beveiligingsstappen.
 
-## Inhoud
+Afbeeldingen staan in `public/infographics/` (`<hoofdstuk>-<paragraaf>.jpg|png`) en
+`public/chapters/<nummer>.jpg`.
 
-- **6 hoofdstukken**, elk met **7 paragrafen** = 42 paragrafen totaal
-- Elke paragraaf heeft: video, transcript, leerdoelen, kernbegrippen, vragen, infographic
-- Hoofdstukken:
-  1. Cellen
-  2. Schimmels, wieren en bacterien
-  3. Planten
-  4. Bewegen en ondersteuning
-  5. Zintuigen en gedrag
-  6. Voortplanting bij planten en dieren
+## Afgerond in de review van 16 november 2026
 
-## Infographics
+**Fouten die leerlingen raakten**
+- Invulvragen rekenden "oor" goed bij "oog" (en RNA bij DNA, bloem bij bloed).
+- "Opnieuw proberen" stond bij een goed antwoord in plaats van bij een fout.
+- Open vragen kregen een rode "fout"-rand terwijl ze niet nagekeken worden.
+- De voortgangsbalk telde een verbeterd antwoord dubbel en kon over de 100% gaan.
+- Oefentoets: een open vraag die de AI niet kon nakijken kreeg 0 punten. Telt nu niet mee.
+- Oefentoets: de timer liep achter in een tabblad op de achtergrond; hervatten rekende met
+  de verkeerde tijdslimiet.
+- AI-meerkeuzevragen: het goede antwoord stond bijna altijd vooraan, en een vraag waarvan
+  het antwoord niet in de opties stond werd toch getoond met de eerste optie als "goed".
+- Chat: foutmeldingen kwamen in het gesprek en gingen mee naar de AI; Stop gaf een
+  verbindingsfout en gooide het antwoord weg.
 
-- Opgeslagen in `public/infographics/`
-- Naamconventie: `{chapter}-{paragraph}.png` of `.jpg` (bijv. `5-1.png`, `4-3.jpg`)
-- Database-veld: `infographic_url` = `/infographics/X-Y.ext`
-- **Status**: Alle 42 paragrafen hebben een infographic (H1-H6 compleet)
-- Stijl: landscape, donkerblauw (#1B3A5C) achtergrond, goudgeel (#C9A227) accenten
+**Betrouwbaarheid en veiligheid**
+- Een database-storing werd tot 5 minuten gecachet als "deze paragraaf bestaat niet".
+- Validatie, body-limiet en nette foutcodes op alle drie de AI-routes.
+- Content-Security-Policy; video via youtube-nocookie.
+- Regels voor Buffy: geen persoonsgegevens vragen, eerlijk zijn over AI zijn, doorverwijzen
+  bij zorgsignalen (mentor, Kindertelefoon).
+- Next.js van 16.2.6 naar 16.4.6, en pakketten die alleen bij het bouwen nodig zijn
+  (`shadcn`, `youtube-transcript`) verplaatst naar devDependencies. `npm audit --omit=dev`
+  ging daarmee van 25 kwetsbaarheden (2 kritiek) naar 0. In de bouwtooling staan er nog 13.
+- Ongebruikte fontpakketten (`@fontsource/*`) verwijderd; de fonts komen via `next/font`.
 
-## AI Chat (GresGekko)
+**Kleiner**
+- Kopbalk paste niet op een telefoon (titel werd afgesneden).
+- Paginatitels per hoofdstuk en paragraaf, labels voor schermlezers, lege staat op de homepage.
 
-- **Persona**: GresGekko 🦎 — chille biologiehulp met straattaal
-- **Endpoint**: `/api/chat` (POST, SSE streaming)
-- **Model**: openai/gpt-4.1-nano via OpenRouter
-- **Rate limit**: 30 requests/min per IP
-- **Max bericht**: 500 tekens, max 20 berichten in context
-- **Scope**: antwoordt ALLEEN over de huidige paragraaf (transcript + leerdoelen + begrippen)
-- **Rendering**: react-markdown met custom component overrides
+## Wat is geverifieerd, en hoe
 
-## Belangrijke Features
+De echte database stond geparkeerd. Getest is tegen een nagemaakte database met de echte
+vragen en transcripts van hoofdstuk 1, en met echte AI-aanroepen via OpenRouter.
 
-1. **Paragraaf voortgang**: localStorage (`gresgekko-progress`) slaat bezochte paragraaf-IDs op
-2. **Dark mode**: class-based toggle, opgeslagen in localStorage
-3. **Vragen per niveau**: pill-tabs filteren op difficulty 1-4
-4. **Collapsible sidebar**: paragraaf-navigatie, fixed op mobile
-5. **Scroll-to-bottom**: "↓ Nieuwste" knop in chat bij omhoog scrollen
-6. **Fade-in animatie**: `animate-fade-in` class (0.3s ease-out)
+| Wat | Hoe | Resultaat |
+|---|---|---|
+| Types, lint, build | `tsc --noEmit`, `eslint`, `next build` op Next 16.4.6 | geslaagd; lint 0 fouten en 0 waarschuwingen (was 7 en 7) |
+| Nakijkregels invulvragen | 23 gevallen in een script | 23 van 23 |
+| Chat-route | 10 verzoeken met curl: kapotte invoer, te grote body, andere website, onbekende paragraaf, storing, herstel | elk de bedoelde statuscode |
+| Nakijken en vragen genereren | echte AI-aanroepen, plus een poging de AI via het antwoord te misleiden | correct beoordeeld; vragen in de juiste vorm |
+| Oefenvragen | in de browser: fout antwoord, opnieuw proberen, refresh | voortgang klopt en blijft bewaard |
+| Chat | in de browser: vraag stellen, halverwege stoppen, zorgsignaal, paragraaf zonder lesstof | antwoord bewaard, halve antwoord blijft staan, verwijzing naar mentor en Kindertelefoon, melding buiten het gesprek |
+| AI-vraag | in de browser: meerkeuze en open vraag met nakijken | goede antwoord niet meer vooraan; feedback getoond |
+| Oefentoets | in de browser: stoppen zonder antwoord, terug, refresh en hervatten, AI die voor 2 van 5 open vragen uitvalt | geen cijfer zonder antwoorden; hervat op de juiste tijd; 2 vragen "niet nagekeken" en buiten het cijfer |
+| Foutpagina's | in de browser: onbekend hoofdstuk, verkeerde combinatie, database weg | 404-pagina, 404-pagina, foutpagina met "probeer opnieuw" |
+| Telefoonformaat en donker thema | 375 px breed, donker | geen horizontaal scrollen; kopbalk past |
+| Beveiligingsheaders | `curl -I` | CSP en de vier andere headers aanwezig; een verzoek naar een ander adres werd geblokkeerd |
 
-## Caching
+**Niet geverifieerd:** gedrag tegen de echte database en op Vercel zelf (rate limiting over
+meerdere instanties, beeldoptimalisatie op het Vercel-netwerk). Dat hoort bij stap 3 hierboven.
 
-- `getChapters()` en `getChapter()` gebruiken `unstable_cache` met `revalidate: 60` seconden
-- Bij database-wijzigingen: herstart dev server + verwijder `.next` map voor directe update
-- Commando: `Remove-Item -Recurse -Force .next; npm run dev`
+## Bekende beperkingen
 
-## Dev Commando's
+- **Rate limiting** telt in het geheugen van één serverinstantie. Het remt gewoon gebruik;
+  een gerichte aanval houdt het niet tegen. De bestedingslimiet bij OpenRouter is de echte rem.
+- **De build heeft de database nodig**, omdat de homepage vooraf gerenderd wordt. Met een
+  geparkeerde database mislukt een deploy.
+- **Voortgang zit in de browser.** Een ander apparaat of gewiste browsergegevens betekent
+  opnieuw beginnen. Dat is de prijs van geen inlog.
+- **Buffy kan fouten maken.** Dat staat in de chat; antwoorden worden niet inhoudelijk
+  gecontroleerd voordat een leerling ze ziet.
 
-```bash
-npm run dev          # Start dev server (localhost:3000)
-npm run build        # Production build
-npm run lint         # ESLint
-```
+## Werkafspraken
 
-## Git Status
-
-- Remote: GitHub (push via git push)
-- **Let op**: Header.tsx heeft een uncommitted wijziging (Hoofdmenu en DarkModeToggle posities omgewisseld)
-
-## Veelvoorkomende Taken
-
-### Infographic toevoegen
-1. Kopieer bestand naar `public/infographics/{chapter}-{paragraph}.ext`
-2. Update Supabase: `UPDATE paragraphs SET infographic_url = '/infographics/X-Y.ext' WHERE id = 'X-Y';`
-3. Herstart server met schone cache
-
-### Database query uitvoeren
-- Supabase project ID: `nnpzxphodimipscrvvbg`
-- Gebruik `execute_sql` MCP tool
-
-### Prompts voor infographics
-- Stijlinstructies staan in: `C:\Users\MBaet\Desktop\Biologie leerjaar 1\infographic-prompts-h4-h1.md`
-- Format: landscape, geen titel in beeld, vmbo/havo doelgroep, donkerblauw + goudgeel
+- Dit is een nieuwere Next.js dan de meeste voorbeelden. Bij twijfel over een API eerst
+  `node_modules/next/dist/docs/` lezen (zie `AGENTS.md`).
+- Vóór een commit: `npx tsc --noEmit`, `npm run lint`, `npm run build`.
+- Pushen naar `main` deployt naar productie en gebeurt alleen na akkoord.
+- Geen keys in code of commits. `.env*` staat in `.gitignore`.
