@@ -1,82 +1,98 @@
 import { NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { isRateLimited } from "@/lib/rate-limit";
-import { AI_MODEL, AI_SETTINGS, TRANSCRIPT_LIMIT, RATE_LIMITS, requireApiKey, logUsage } from "@/lib/ai-config";
+import {
+  AI_MODEL, AI_SETTINGS, AI_TIMEOUT_MS, OPENROUTER_URL, TRANSCRIPT_LIMIT,
+  isOverLimit, logUsage, openRouterHeaders, parseAiJson, requireApiKey,
+} from "@/lib/ai-config";
+import {
+  getClientIp, isCrossSiteRequest, isValidParagraphId, jsonError, readJsonBody,
+} from "@/lib/api-helpers";
+import {
+  formatConcepts, formatGoals, getParagraphContext, type ParagraphContext,
+} from "@/lib/paragraph-context";
+import { getQuestions } from "@/lib/questions";
+import { shuffle } from "@/lib/text-utils";
 
-/* ---------- POST handler ---------- */
+const QUESTION_TYPES = ["multiple-choice", "open", "fill-in"] as const;
+type QuestionType = (typeof QUESTION_TYPES)[number];
 
-export async function POST(req: NextRequest) {
-  // API key check
-  let apiKey: string;
-  try { apiKey = requireApiKey(); } catch {
-    return Response.json({ error: "AI is niet geconfigureerd." }, { status: 503 });
+interface SourceQuestion {
+  question: string;
+  answer: string;
+  options?: string[];
+}
+
+interface GeneratedQuestion {
+  type: QuestionType;
+  question: string;
+  options?: string[];
+  answer: string;
+  explanation: string;
+  feedbackCorrect?: string;
+  feedbackWrong?: string;
+}
+
+/** Eén mislukte poging vangen we zelf op, zodat de leerling niet opnieuw hoeft te klikken. */
+const MAX_ATTEMPTS = 2;
+
+function text(value: unknown, max: number): string | null {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+}
+
+/**
+ * Controleert het AI-antwoord en geeft alleen de velden terug die de client verwacht.
+ * Geeft null als de vraag niet betrouwbaar na te kijken is — liever geen vraag dan een
+ * vraag waarbij het "goede" antwoord niet klopt.
+ */
+function sanitizeQuestion(raw: Record<string, unknown> | null): GeneratedQuestion | null {
+  if (!raw) return null;
+  const type = QUESTION_TYPES.find((t) => t === raw.type);
+  const question = text(raw.question, 800);
+  const answer = text(raw.answer, 800);
+  const explanation = text(raw.explanation, 1200);
+  if (!type || !question || !answer || !explanation) return null;
+
+  const result: GeneratedQuestion = {
+    type,
+    question,
+    answer,
+    explanation,
+    feedbackCorrect: text(raw.feedbackCorrect, 200) ?? undefined,
+    feedbackWrong: text(raw.feedbackWrong, 200) ?? undefined,
+  };
+
+  if (type === "multiple-choice") {
+    if (!Array.isArray(raw.options)) return null;
+    const norm = (s: string) => s.trim().toLowerCase();
+    const options: string[] = [];
+    for (const o of raw.options) {
+      const option = text(o, 200);
+      if (option && !options.some((existing) => norm(existing) === norm(option))) options.push(option);
+    }
+    if (options.length < 3) return null;
+
+    const wanted = norm(answer);
+    let match = options.find((o) => norm(o) === wanted);
+    if (!match) {
+      // "B. Celkern" of "De celkern." → alleen accepteren als precies één optie past
+      const candidates = options.filter((o) => wanted.includes(norm(o)) || norm(o).includes(wanted));
+      if (candidates.length === 1) match = candidates[0];
+    }
+    if (!match) return null;
+    result.answer = match;
+    // Het model zet het goede antwoord bijna altijd vooraan: schudden, anders is het altijd "A"
+    result.options = shuffle(options);
   }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (isRateLimited(ip, "generate", RATE_LIMITS.generate.limit, RATE_LIMITS.generate.windowMs)) {
-    return Response.json(
-      { error: "Te veel verzoeken. Wacht even en probeer het opnieuw." },
-      { status: 429 }
-    );
-  }
+  return result;
+}
 
-  const body = await req.json();
-  const paragraphId = typeof body.paragraphId === "string" ? body.paragraphId : null;
-  const difficulty = typeof body.difficulty === "number" && body.difficulty >= 1 && body.difficulty <= 4
-    ? body.difficulty : null;
-  const validTypes = ["multiple-choice", "open", "fill-in"];
-  const questionType = validTypes.includes(body.questionType) ? body.questionType : "multiple-choice";
-  const previousQuestions: string[] = Array.isArray(body.previousQuestions)
-    ? body.previousQuestions.slice(-5).map((q: unknown) => typeof q === "string" ? q.slice(0, 150) : "")
-    : [];
-
-  if (!paragraphId || !difficulty) {
-    return Response.json({ error: "Missing data" }, { status: 400 });
-  }
-
-  // Fetch paragraph context
-  const { data: paragraph } = await supabaseServer
-    .from("paragraphs")
-    .select("title, transcript")
-    .eq("id", paragraphId)
-    .single();
-
-  if (!paragraph?.transcript) {
-    return Response.json(
-      { error: "Geen lesstof beschikbaar voor deze paragraaf." },
-      { status: 404 }
-    );
-  }
-
-  // Fetch concepts, goals and source questions in parallel
-  const [conceptsRes, goalsRes, dbQuestionsRes] = await Promise.all([
-    supabaseServer.from("concepts").select("term, definition").eq("paragraph_id", paragraphId).order("order"),
-    supabaseServer.from("learning_goals").select("text").eq("paragraph_id", paragraphId).order("order"),
-    supabaseServer.from("questions").select("question, answer, type, options").eq("paragraph_id", paragraphId).eq("difficulty", difficulty),
-  ]);
-
-  const concepts = conceptsRes.data;
-  const goals = goalsRes.data;
-  const { data: dbQuestions } = dbQuestionsRes;
-
-  // Pick a random source question, avoiding ones similar to previousQuestions
-  let sourceQuestion: { question: string; answer: string; type: string; options: string[] | null } | null = null;
-  if (dbQuestions && dbQuestions.length > 0) {
-    const filtered = dbQuestions.filter(
-      (q) => !previousQuestions.some((prev) => prev.slice(0, 60) === q.question.slice(0, 60))
-    );
-    const pool = filtered.length > 0 ? filtered : dbQuestions;
-    sourceQuestion = pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  const conceptsText = (concepts || [])
-    .map((c) => c.definition ? `- ${c.term}: ${c.definition}` : `- ${c.term}`)
-    .join("\n");
-
-  const goalsText = (goals || [])
-    .map((g) => `- ${g.text.replace(/\*\*/g, "")}`)
-    .join("\n");
-
+function buildSystemPrompt(
+  context: ParagraphContext,
+  difficulty: number,
+  questionType: QuestionType,
+  sourceQuestion: SourceQuestion | null
+): string {
   const difficultyBlocks: Record<number, string> = {
     1: `NIVEAU 1 — REPRODUCTIE (Je herhaalt wat je hebt geleerd)
 De leerling hoeft alleen feiten, definities of kenmerken te herinneren die letterlijk in de lesstof staan.
@@ -131,21 +147,21 @@ ${sourceBlock}
 NIVEAU:
 ${difficultyBlocks[difficulty]}
 
-PARAGRAAF: "${paragraph.title}"
+PARAGRAAF: "${context.title}"
 
 LEERDOELEN:
-${goalsText}
+${formatGoals(context.goals)}
 
 KERNBEGRIPPEN:
-${conceptsText}
+${formatConcepts(context.concepts)}
 
 TRANSCRIPT (samenvatting lesstof):
-${paragraph.transcript.slice(0, TRANSCRIPT_LIMIT)}
+${context.transcript.slice(0, TRANSCRIPT_LIMIT)}
 
 REGELS:
 - De vraag MOET gebaseerd zijn op de lesstof en (indien aanwezig) de basisvraag
 - Maak een vraag van type "${questionType}"
-- Houd je STRIKT aan het beschreven niveau. Een niveau 1 vraag mag NOOIT een situatieschets bevatten. Een niveau 4 vraag MOET de leerling laten redeneren over verbanden.${previousQuestions.length > 0 ? `\n- Deze vragen zijn al gesteld, stel GEEN vergelijkbare vraag:\n${previousQuestions.map((q) => `  * "${q}"`).join("\n")}` : ""}
+- Houd je STRIKT aan het beschreven niveau. Een niveau 1 vraag mag NOOIT een situatieschets bevatten. Een niveau 4 vraag MOET de leerling laten redeneren over verbanden.
 - Bij multiple-choice: geef precies 4 KORTE opties (max 15 woorden per optie), waarvan 1 correct. Baseer de foute opties op veelgemaakte fouten en misconcepties van leerlingen. Gebruik GEEN "A.", "B." etc. Het "answer" veld moet EXACT overeenkomen met een van de opties.
 - Bij fill-in: maak een zin met ... (drie puntjes) waar het antwoord moet komen. Het antwoord moet 1-3 woorden zijn. Geef in het "answer" veld het meest gangbare woord (zonder lidwoord).
 - Bij open: stel een vraag waar de leerling in eigen woorden moet antwoorden. Geef een volledig voorbeeldantwoord in het "answer" veld.
@@ -163,15 +179,82 @@ Voor fill-in:
 Voor open:
 {"type":"open","question":"Open vraag hier","answer":"Voorbeeldantwoord hier","explanation":"Uitleg hier","feedbackCorrect":"Goed zo!","feedbackWrong":"Bijna!"}`;
 
+  return systemPrompt;
+}
+
+export async function POST(req: NextRequest) {
+  let apiKey: string;
+  try { apiKey = requireApiKey(); } catch {
+    return jsonError("AI is niet geconfigureerd.", 503);
+  }
+
+  if (isCrossSiteRequest(req)) return jsonError("Niet toegestaan.", 403);
+
+  if (isOverLimit(getClientIp(req), "generate")) {
+    return jsonError("Te veel verzoeken. Wacht even en probeer het opnieuw.", 429);
+  }
+
+  const body = await readJsonBody(req);
+  const paragraphId = body && isValidParagraphId(body.paragraphId) ? body.paragraphId : null;
+  const difficulty =
+    typeof body?.difficulty === "number" && Number.isInteger(body.difficulty) &&
+    body.difficulty >= 1 && body.difficulty <= 4
+      ? body.difficulty
+      : null;
+  const questionType: QuestionType =
+    QUESTION_TYPES.find((t) => t === body?.questionType) ?? "multiple-choice";
+  const previousQuestions: string[] = Array.isArray(body?.previousQuestions)
+    ? body.previousQuestions
+        .slice(-5)
+        .filter((q: unknown): q is string => typeof q === "string" && q.trim().length > 0)
+        .map((q: string) => q.replace(/\s+/g, " ").slice(0, 150))
+    : [];
+
+  if (!paragraphId || !difficulty) {
+    return jsonError("Kies eerst een niveau.", 400);
+  }
+
+  let context: ParagraphContext | null;
+  let sourceQuestion: SourceQuestion | null = null;
   try {
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
+    const [ctx, allQuestions] = await Promise.all([
+      getParagraphContext(paragraphId),
+      getQuestions(paragraphId),
+    ]);
+    context = ctx;
+
+    // Kies een willekeurige basisvraag van dit niveau die nog niet voorbij kwam
+    const sameLevel = allQuestions.filter((q) => q.difficulty === difficulty);
+    if (sameLevel.length > 0) {
+      const fresh = sameLevel.filter(
+        (q) => !previousQuestions.some((prev) => prev.slice(0, 60) === q.question.slice(0, 60))
+      );
+      const pool = fresh.length > 0 ? fresh : sameLevel;
+      sourceQuestion = pool[Math.floor(Math.random() * pool.length)];
+    }
+  } catch {
+    console.error("[generate-question] lesstof ophalen mislukt");
+    return jsonError("Ik kan de lesstof even niet ophalen. Probeer het zo nog een keer.", 503);
+  }
+
+  if (!context?.transcript) {
+    return jsonError("Geen lesstof beschikbaar voor deze paragraaf.", 404);
+  }
+
+  const systemPrompt = buildSystemPrompt(context, difficulty, questionType, sourceQuestion);
+
+  // Eerdere vragen komen van de client en horen daarom in het user-bericht, niet in de system prompt.
+  const avoid = previousQuestions.length > 0
+    ? `\n\nDeze vragen zijn al gesteld, stel GEEN vergelijkbare vraag:\n${previousQuestions.map((q) => `* "${q}"`).join("\n")}`
+    : "";
+  const userPrompt = `Genereer een vraag op niveau ${difficulty} over "${context.title}". Antwoord in JSON.${avoid}`;
+
+  try {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const response = await fetch(OPENROUTER_URL, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
+        headers: openRouterHeaders(apiKey),
+        signal: AbortSignal.timeout(AI_TIMEOUT_MS),
         body: JSON.stringify({
           model: AI_MODEL,
           temperature: AI_SETTINGS.generate.temperature,
@@ -179,99 +262,35 @@ Voor open:
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: systemPrompt },
-            { role: "user", content: `Genereer een vraag op niveau ${difficulty} over "${paragraph.title}". Antwoord in JSON.` },
+            { role: "user", content: userPrompt },
           ],
         }),
+      });
+
+      if (!response.ok) {
+        console.error("[generate-question] OpenRouter error:", response.status);
+        return jsonError("AI is even niet beschikbaar. Probeer het straks opnieuw.", 502);
       }
-    );
 
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("[generate-question] OpenRouter error:", response.status, errText);
-      return Response.json(
-        { error: "AI is even niet beschikbaar. Probeer het straks opnieuw." },
-        { status: 500 }
-      );
-    }
+      const data = await response.json();
+      const content: unknown = data.choices?.[0]?.message?.content;
+      const question = sanitizeQuestion(typeof content === "string" ? parseAiJson(content) : null);
 
-    const data = await response.json();
-    const content = data.choices?.[0]?.message?.content?.trim();
-    console.log("[generate-question] AI response:", content?.slice(0, 200));
-
-    if (!content) {
-      console.error("[generate-question] Empty content from AI");
-      return Response.json({ error: "Geen vraag ontvangen." }, { status: 500 });
-    }
-
-    // Parse JSON — strip possible markdown code fences and extract JSON object
-    let cleaned = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
-    // Extract first JSON object if there's extra text
-    const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-    if (jsonMatch) cleaned = jsonMatch[0];
-
-    let question;
-    try {
-      question = JSON.parse(cleaned);
-    } catch {
-      // Try to fix common AI JSON issues: unescaped quotes in strings
-      try {
-        // Fix options array that bleeds into answer field
-        const fixedJson = cleaned
-          .replace(/,\s*"answer"/g, '],"answer"')
-          .replace(/\]\]/g, ']');
-        question = JSON.parse(fixedJson);
-      } catch (parseErr) {
-        console.error("[generate-question] JSON parse error:", parseErr, "Content:", cleaned.slice(0, 500));
-        return Response.json({ error: "Ongeldige vraag ontvangen. Probeer het opnieuw." }, { status: 500 });
+      if (question) {
+        // Fire-and-forget analytics
+        logUsage(supabaseServer, {
+          route: "generate",
+          paragraph_id: paragraphId,
+          difficulty,
+          question_type: question.type,
+        });
+        return Response.json({ question });
       }
+      console.warn(`[generate-question] onbruikbare vraag (poging ${attempt})`);
     }
-
-    // Validate required fields
-    if (!question.type || !question.question || !question.answer || !question.explanation) {
-      console.error("[generate-question] Missing fields:", JSON.stringify(question));
-      return Response.json({ error: "Ongeldige vraag ontvangen." }, { status: 500 });
-    }
-
-    // For MC: ensure options is an array of 4 and answer is one of them
-    if (question.type === "multiple-choice") {
-      if (!Array.isArray(question.options) || question.options.length < 2) {
-        console.error("[generate-question] Invalid options:", JSON.stringify(question.options));
-        return Response.json({ error: "Ongeldige vraag ontvangen. Probeer het opnieuw." }, { status: 500 });
-      }
-      // Normalize whitespace for comparison
-      const normalize = (s: string) => s.trim().toLowerCase();
-      const match = question.options.find(
-        (o: string) => normalize(o) === normalize(question.answer)
-      );
-      if (!match) {
-        // Try to find closest option and fix the answer field
-        const fixedAnswer = question.options.find(
-          (o: string) => normalize(question.answer).includes(normalize(o)) || normalize(o).includes(normalize(question.answer))
-        );
-        if (fixedAnswer) {
-          question.answer = fixedAnswer;
-        } else {
-          // Answer not in options at all — use first option as fallback and log
-          console.warn("[generate-question] Answer not in options, using first option. Answer:", question.answer, "Options:", question.options);
-          question.answer = question.options[0];
-        }
-      }
-    }
-
-    // Fire-and-forget analytics
-    logUsage(supabaseServer, {
-      route: "generate",
-      paragraph_id: paragraphId,
-      difficulty,
-      question_type: question.type,
-    });
-
-    return Response.json({ question });
+    return jsonError("Die vraag ging even mis. Probeer het opnieuw.", 502);
   } catch (err) {
-    console.error("[generate-question] Unexpected error:", err);
-    return Response.json(
-      { error: "Er ging iets mis bij het genereren. Probeer het opnieuw." },
-      { status: 500 }
-    );
+    console.error("[generate-question] fout:", err instanceof Error ? err.name : "onbekend");
+    return jsonError("Er ging iets mis bij het genereren. Probeer het opnieuw.", 502);
   }
 }

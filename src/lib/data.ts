@@ -38,8 +38,10 @@ export const getChapters = unstable_cache(async function _getChapters(): Promise
     supabaseServer.from("concepts").select("paragraph_id, term, definition").order("order"),
   ]);
 
-  if (chaptersRes.error) throw chaptersRes.error;
-  if (paragraphsRes.error) throw paragraphsRes.error;
+  // Elke fout gooien: een half gevuld resultaat zou anders een minuut gecachet blijven.
+  for (const res of [chaptersRes, paragraphsRes, goalsRes, conceptsRes]) {
+    if (res.error) throw res.error;
+  }
 
   return (chaptersRes.data || []).map((ch) => ({
     id: ch.id,
@@ -64,13 +66,23 @@ export function getChapter(chapterId: string): Promise<Chapter | null> {
         .eq("id", chapterId)
         .single();
 
-      if (error || !ch) return null;
+      // Alleen "bestaat niet" is een 404. Een storing gooien we, zodat de foutpagina
+      // verschijnt en de mislukte poging niet als "onbekend hoofdstuk" in de cache belandt.
+      if (error) {
+        if (error.code === "PGRST116") return null;
+        throw error;
+      }
+      if (!ch) return null;
 
       const [paragraphsRes, goalsRes, conceptsRes] = await Promise.all([
         supabaseServer.from("paragraphs").select("id, chapter_id, title, \"order\", is_extra, video_url, infographic_url, slide_url").eq("chapter_id", chapterId).order("order"),
         supabaseServer.from("learning_goals").select("paragraph_id, text, \"order\"").like("paragraph_id", `${chapterId}-%`).order("order"),
         supabaseServer.from("concepts").select("paragraph_id, term, definition, \"order\"").like("paragraph_id", `${chapterId}-%`).order("order"),
       ]);
+
+      for (const res of [paragraphsRes, goalsRes, conceptsRes]) {
+        if (res.error) throw res.error;
+      }
 
       return {
         id: ch.id,
