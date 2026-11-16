@@ -1,32 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
+/**
+ * Het thema staat als class op <html> (gezet door het inline script in layout.tsx,
+ * vóór de eerste paint). De knop leest en wisselt die class; welk icoon zichtbaar is
+ * regelt CSS. Zo is er geen React-state die bij het laden kan verspringen.
+ */
 export function DarkModeToggle() {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("theme");
-    if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-      setDark(true);
-      document.documentElement.classList.add("dark");
-    }
-  }, []);
-
   function toggle() {
-    const next = !dark;
-    setDark(next);
+    const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("theme", next ? "dark" : "light");
+    try {
+      localStorage.setItem("theme", next ? "dark" : "light");
+    } catch {
+      /* opslag geblokkeerd: het thema geldt dan alleen voor deze pagina */
+    }
   }
 
   return (
     <button
       onClick={toggle}
-      className="flex h-9 w-9 items-center justify-center rounded-lg bg-gres-blue/10 text-gres-blue transition-all hover:bg-gres-blue/20"
-      title={dark ? "Licht thema" : "Donker thema"}
+      className="flex h-10 w-10 items-center justify-center rounded-lg bg-gres-blue/10 text-gres-blue transition-all hover:bg-gres-blue/20"
+      aria-label="Wissel tussen licht en donker thema"
+      title="Licht of donker thema"
     >
-      {dark ? "☀️" : "🌙"}
+      <span className="dark:hidden" aria-hidden="true">🌙</span>
+      <span className="hidden dark:inline" aria-hidden="true">☀️</span>
     </button>
   );
 }

@@ -18,7 +18,7 @@ export default async function HomePage() {
           <h1 className="font-heading text-4xl tracking-wide text-white sm:text-5xl lg:text-6xl">
             Fakka, ik ben Buffy 🦬
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-white/70">
+          <p className="mx-auto mt-4 max-w-2xl text-lg text-white/85">
             Jouw ultieme biologie maatje. Wil je video&apos;s kijken, vragen
             oefenen of gewoon even vragen wat je niet snapt? Ik ben er voor je 💪
           </p>
@@ -41,11 +41,17 @@ export default async function HomePage() {
             Hoofdstukken
           </h2>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {chapters.map((chapter) => (
-            <ChapterCard key={chapter.id} chapter={chapter} />
-          ))}
-        </div>
+        {chapters.length === 0 ? (
+          <p className="rounded-2xl border border-gres-blue/10 bg-card p-8 text-center text-sm text-muted-foreground">
+            🦬 Er staan nog geen hoofdstukken klaar. Kom snel terug!
+          </p>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {chapters.map((chapter) => (
+              <ChapterCard key={chapter.id} chapter={chapter} />
+            ))}
+          </div>
+        )}
       </section>
       {/* Over deze omgeving */}
       <section className="border-t border-gres-blue/10 bg-gradient-to-b from-gres-blue/[0.03] to-gres-yellow/[0.05]">
@@ -71,12 +77,12 @@ export default async function HomePage() {
               </h2>
 
               <p className="text-sm leading-relaxed text-foreground/80">
-                Fakka! Voor degene die zich afvragen hoe ik precies weet wat jij moet
+                Fakka! Voor degenen die zich afvragen hoe ik precies weet wat jij moet
                 weten.. dat heb ik geleerd van mijn baas{" "}
                 <strong className="text-foreground">Mike</strong>. Hij is docent biologie
                 op het Grescollege. Hij heeft me alle tips en tricks geleerd om jullie zo
                 goed als mogelijk op weg te helpen. Zijn doel was om biologie net iets
-                leuker, persoonlijker en toegankelijker maken. Daarom heeft hij mij
+                leuker, persoonlijker en toegankelijker te maken. Daarom heeft hij mij
                 gecre&euml;erd.
               </p>
 

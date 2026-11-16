@@ -96,6 +96,7 @@ export function SearchBar({ chapters }: SearchBarProps) {
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 200)}
           placeholder="Zoek een begrip, paragraaf of leerdoel..."
+          aria-label="Zoek een begrip, paragraaf of leerdoel"
           className="w-full rounded-2xl border border-gres-blue/15 bg-white/90 dark:bg-gray-800/90 pl-12 pr-4 py-3.5 text-sm shadow-md backdrop-blur placeholder:text-muted-foreground placeholder:text-center focus:outline-none focus:ring-2 focus:ring-gres-blue/30 focus:border-gres-blue/30 transition-all"
         />
       </div>
@@ -113,6 +114,8 @@ export function SearchBar({ chapters }: SearchBarProps) {
                 <li key={`${result.paragraphId}-${result.title}-${i}`}>
                   <Link
                     href={`/hoofdstuk/${result.chapterId}/${result.paragraphId}`}
+                    // Voorkomt dat het zoekveld zijn focus verliest (en de lijst sluit) vóór de klik aankomt
+                    onMouseDown={(e) => e.preventDefault()}
                     className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-gres-blue/5"
                   >
                     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gres-yellow/20 text-xs">

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ParagraphSidebar } from "@/components/paragraph/ParagraphSidebar";
@@ -15,6 +16,14 @@ interface ParagraphPageProps {
   params: Promise<{ chapterId: string; paragraphId: string }>;
 }
 
+export async function generateMetadata({ params }: ParagraphPageProps): Promise<Metadata> {
+  const { chapterId, paragraphId } = await params;
+  const result = await getParagraph(chapterId, paragraphId).catch(() => null);
+  return result
+    ? { title: `${result.chapter.order}.${result.paragraph.order} ${result.paragraph.title}` }
+    : {};
+}
+
 export default async function ParagraphPage({ params }: ParagraphPageProps) {
   const { chapterId, paragraphId } = await params;
   const [result, questions] = await Promise.all([
@@ -24,6 +33,7 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
   if (!result) return notFound();
 
   const { chapter, paragraph } = result;
+  const videoId = getYouTubeId(paragraph.videoUrl);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -147,13 +157,15 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
                   </h3>
                 </div>
                 <div className="p-4">
-                  {getYouTubeId(paragraph.videoUrl) ? (
+                  {videoId ? (
+                    // youtube-nocookie: YouTube zet pas cookies als de leerling de video start
                     <iframe
                       className="aspect-video w-full rounded-xl"
-                      src={`https://www.youtube.com/embed/${getYouTubeId(paragraph.videoUrl)}`}
-                      title={paragraph.title}
+                      src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0`}
+                      title={`Videoles: ${paragraph.title}`}
                       loading="lazy"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
                     />
                   ) : (
@@ -250,7 +262,7 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
 
           <Separator className="bg-gres-blue/10" />
 
-          <QuestionSection questions={questions} paragraphId={paragraphId} paragraphTitle={paragraph.title} />
+          <QuestionSection questions={questions} paragraphId={paragraphId} />
         </div>
     </div>
   );

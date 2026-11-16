@@ -24,6 +24,8 @@ export function ParagraphSidebar({ chapter }: ParagraphSidebarProps) {
       {/* Collapsed: floating action button */}
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-label={open ? "Sluit het paragrafenmenu" : "Open het paragrafenmenu"}
         className={cn(
           "flex items-center gap-2 rounded-2xl bg-gres-blue shadow-lg transition-all hover:shadow-xl",
           open ? "w-72 px-3 py-3" : "px-3 py-2.5 md:px-3 md:py-3"

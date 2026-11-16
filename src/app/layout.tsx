@@ -17,9 +17,12 @@ const kanit = Kanit({
 });
 
 export const metadata: Metadata = {
-  title: "Biologie Leeromgeving | Grescollege vmbo t - havo",
+  title: {
+    default: "Biologie met Buffy | Grescollege leerjaar 1",
+    template: "%s | Biologie met Buffy",
+  },
   description:
-    "Online leeromgeving voor biologie vmbo t - havo leerjaar 1 met AI-ondersteuning, videolessen en oefenvragen.",
+    "Oefen biologie voor leerjaar 1 vmbo t - havo: videolessen, samenvattingen, oefenvragen en AI-hulp van Buffy.",
 };
 
 export default function RootLayout({

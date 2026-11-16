@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,6 +9,12 @@ import { ChapterToetsSection } from "@/components/questions/ChapterToetsSection"
 
 interface ChapterPageProps {
   params: Promise<{ chapterId: string }>;
+}
+
+export async function generateMetadata({ params }: ChapterPageProps): Promise<Metadata> {
+  const { chapterId } = await params;
+  const chapter = await getChapter(chapterId).catch(() => null);
+  return chapter ? { title: `Hoofdstuk ${chapter.order}: ${chapter.title}` } : {};
 }
 
 export default async function ChapterPage({ params }: ChapterPageProps) {
@@ -42,7 +49,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
           <h1 className="font-heading text-3xl tracking-wide text-white sm:text-4xl">
             Hoofdstuk {chapter.order}: {chapter.title}
           </h1>
-          <p className="mt-2 max-w-lg text-white/70">{chapter.description}</p>
+          <p className="mt-2 max-w-lg text-white/85">{chapter.description}</p>
         </div>
       </section>
 
