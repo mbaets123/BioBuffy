@@ -67,8 +67,8 @@ interface AIQuestionGeneratorProps {
 }
 
 export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestionCompleted }: AIQuestionGeneratorProps) {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [intro, setIntro] = useState("");
+  const [phase, setPhase] = useState<Phase>(startOpen ? "picking" : "idle");
+  const [intro, setIntro] = useState(() => (startOpen ? randomIntro() : ""));
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
   const [question, setQuestion] = useState<AIQuestion | null>(null);
   const [answer, setAnswer] = useState("");
@@ -78,6 +78,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   const [previousQuestions, setPreviousQuestions] = useState<string[]>([]);
   const [evaluation, setEvaluation] = useState<AIEvaluation | null>(null);
   const [evaluating, setEvaluating] = useState(false);
+  const [evalFailed, setEvalFailed] = useState(false);
   const [showExample, setShowExample] = useState(false);
 
   const [selectedType, setSelectedType] = useState<QuestionType>("multiple-choice");
@@ -87,7 +88,15 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
     setIntro(randomIntro());
     setPhase("picking");
     setError("");
+    // Niets van de vorige vraag laten hangen
+    setEvaluation(null);
+    setEvalFailed(false);
+    setShowExample(false);
+    setIsCorrect(false);
   }, []);
+
+  // Verlaat de leerling de pagina, dan hoeft de AI geen vraag meer te maken
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   async function generateQuestion(questionType: QuestionType) {
     setPhase("loading");
@@ -112,8 +121,8 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || "Er ging iets mis.");
+        const data = await res.json().catch(() => null);
+        setError(data?.error || "Er ging iets mis. Probeer het opnieuw.");
         setPhase("picking");
         return;
       }
@@ -142,6 +151,8 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
       setPhase("feedback");
       setEvaluating(true);
       setEvaluation(null);
+      setEvalFailed(false);
+      let assessed = false;
       try {
         const res = await fetch("/api/evaluate-answer", {
           method: "POST",
@@ -157,8 +168,16 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
           const data = await res.json();
           setEvaluation(data.evaluation);
           setIsCorrect(data.evaluation.score === "goed");
+          assessed = true;
         }
-      } catch { /* evaluation failed silently, show compare view */ }
+      } catch {
+        // netwerkfout: hieronder eerlijk melden
+      }
+      if (!assessed) {
+        // Niet doen alsof het is nagekeken: zeg het, en laat het voorbeeldantwoord meteen zien
+        setEvalFailed(true);
+        setShowExample(true);
+      }
       setEvaluating(false);
       return;
     }
@@ -171,8 +190,10 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   }
 
   function handleReset() {
+    abortRef.current?.abort();
     setEvaluation(null);
     setEvaluating(false);
+    setEvalFailed(false);
     setShowExample(false);
     setPhase("idle");
     setQuestion(null);
@@ -182,14 +203,6 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
 
   // Track whether component has left idle at least once
   const hasStarted = useRef(false);
-
-  // Auto-start in picking mode if triggered externally
-  useEffect(() => {
-    if (startOpen && phase === "idle") {
-      startPicking();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startOpen]);
 
   // Notify parent when RETURNING to idle (not on initial mount)
   useEffect(() => {
@@ -244,7 +257,9 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
           </div>
 
           {error && (
-            <p className="mb-3 text-center text-xs text-red-500">{error}</p>
+            <p role="alert" className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3 py-2 text-center text-sm text-amber-900 dark:text-amber-200">
+              {error}
+            </p>
           )}
 
           {/* Difficulty level */}
@@ -476,7 +491,9 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
                       ? "Even kijken naar je antwoord... 🧠"
                       : evaluation
                         ? evaluation.feedback
-                        : "Goed bezig! Vergelijk je antwoord met het voorbeeld 📝"}
+                        : evalFailed
+                          ? "Ik kon je antwoord nu even niet nakijken. Vergelijk het zelf met het voorbeeld hieronder 📝"
+                          : "Goed bezig! Vergelijk je antwoord met het voorbeeld 📝"}
                   </p>
                   {evaluation?.tip && (
                     <p className="mt-1 font-normal text-foreground/70">💡 {evaluation.tip}</p>

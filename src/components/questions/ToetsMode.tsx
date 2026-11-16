@@ -6,7 +6,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { normalize, isCloseEnough } from "@/lib/text-utils";
+import { normalize, isCloseEnough, shuffle } from "@/lib/text-utils";
+import { useStoredState } from "@/lib/use-stored-state";
 import type { Question } from "@/types";
 
 /* ─── types ─────────────────────────────────────────────────── */
@@ -23,6 +24,8 @@ interface ToetsAnswer {
   /** 0 = fout, 0.5 = deels goed, 1 = goed, null = open/wacht op AI */
   score: number | null;
   skipped: boolean;
+  /** Open vraag die Buffy niet kon nakijken (storing): telt niet mee voor het cijfer */
+  unassessed?: boolean;
   aiFeedback?: string;
   aiTip?: string;
 }
@@ -64,10 +67,6 @@ const DIFF_LABELS: Record<number, { label: string; color: string }> = {
 
 /* ─── helpers ───────────────────────────────────────────────── */
 
-function shuffle<T>(arr: T[]): T[] {
-  return [...arr].sort(() => Math.random() - 0.5);
-}
-
 /** ~6 vragen per 5 minuten, gecapt op beschikbare pool */
 function calcQuestionCount(timeLimitSec: number, poolSize: number): number {
   const target = Math.round(timeLimitSec / 300 * 6);
@@ -82,6 +81,11 @@ function calcCijfer(points: number, total: number): number {
 // ✅ FIX 9: 10.0 → "10", 7.5 → "7,5"
 function formatCijfer(c: number): string {
   return (c % 1 === 0 ? c.toFixed(0) : c.toFixed(1)).replace(".", ",");
+}
+
+/** 1.5 → "1,5" */
+function formatPoints(points: number): string {
+  return String(points).replace(".", ",");
 }
 
 function cijferColor(c: number): string {
@@ -117,8 +121,8 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   const [selectedParagraphs, setSelectedParagraphs] = useState<Set<string>>(
     () => new Set(allParagraphIds)
   );
-  // ✅ FIX 7: saved state from localStorage
-  const [savedState, setSavedState] = useState<SavedTestState | null>(null);
+  // Lopende toets in localStorage, zodat een refresh of dichtgeklapte laptop niets kost
+  const [savedState, setSavedState] = useStoredState<SavedTestState | null>(saveKey, null);
 
   /* ── test state ── */
   const [testQuestions, setTestQuestions] = useState<ToetsQuestion[]>([]);
@@ -130,6 +134,8 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   const timerRef      = useRef<ReturnType<typeof setInterval> | null>(null);
   const assessRunning = useRef(false);
   const timeLeftRef   = useRef(0); // always-current time for saving
+  const deadlineRef   = useRef(0); // tijdstip waarop de toets afloopt
+  const timeUpRef     = useRef<() => void>(() => {});
 
   /* ── ai-assess state ── */
   const [assessProgress, setAssessProgress] = useState(0);
@@ -146,63 +152,25 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     if (timerRef.current) clearInterval(timerRef.current);
   }, []);
 
+  // Rekent met een eindtijd in plaats van tikken te tellen: een tabblad op de
+  // achtergrond vertraagt setInterval, en dan zou de leerling extra tijd krijgen.
   const startTimer = useCallback((seconds: number) => {
+    stopTimer();
+    deadlineRef.current = Date.now() + seconds * 1000;
     timeLeftRef.current = seconds;
     setTimeLeft(seconds);
     timerRef.current = setInterval(() => {
-      setTimeLeft(prev => {
-        const next = prev <= 1 ? 0 : prev - 1;
-        timeLeftRef.current = next;
-        if (next === 0) clearInterval(timerRef.current!);
-        return next;
-      });
-    }, 1000);
-  }, []);
+      const next = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      timeLeftRef.current = next;
+      setTimeLeft(next);
+      if (next === 0) {
+        stopTimer();
+        timeUpRef.current();
+      }
+    }, 500);
+  }, [stopTimer]);
 
   useEffect(() => () => stopTimer(), [stopTimer]);
-
-  // ✅ FIX 7: load saved state on mount
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(saveKey);
-      if (!raw) return;
-      const data = JSON.parse(raw) as SavedTestState;
-      if (Array.isArray(data.testQuestions) && data.testQuestions.length > 0) {
-        setSavedState(data);
-      }
-    } catch { /* ignore */ }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ✅ FIX 7: clear saved state when results are shown
-  useEffect(() => {
-    if (phase === "results") {
-      try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
-    }
-  }, [phase, saveKey]);
-
-  /* ── timer hit 0: auto-submit remaining ── */
-  useEffect(() => {
-    if (phase !== "questions" || timeLeft !== 0) return;
-    stopTimer();
-    setTimeTaken(timeLimitSec);
-
-    const filled = [...answers];
-    for (let i = filled.length; i < testQuestions.length; i++) {
-      const sa = i === currentIdx ? currentAnswer : "";
-      filled.push({
-        questionId:    testQuestions[i].id,
-        studentAnswer: sa,
-        // ✅ FIX 6: open with text still gets AI eval even when time runs out
-        score:         testQuestions[i].type === "open" && sa.trim() ? null : 0,
-        skipped:       true,
-      });
-    }
-    setAnswers(filled);
-    try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
-    moveToNextPhase(filled);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeLeft, phase]);
 
   /* ── pool ── */
   function getPool(): Question[] {
@@ -213,17 +181,32 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     });
   }
 
-  /* ✅ FIX 7: save progress to localStorage */
   function saveProgress(updatedAnswers: ToetsAnswer[], nextIdx: number) {
-    try {
-      localStorage.setItem(saveKey, JSON.stringify({
-        testQuestions,
-        currentIdx: nextIdx,
-        answers:    updatedAnswers,
-        timeLeft:   timeLeftRef.current,
-        timeLimitSec,
-      } satisfies SavedTestState));
-    } catch { /* ignore quota errors */ }
+    setSavedState({
+      testQuestions,
+      currentIdx: nextIdx,
+      answers:    updatedAnswers,
+      timeLeft:   timeLeftRef.current,
+      timeLimitSec,
+    });
+  }
+
+  /* ── tijd is op: resterende vragen tellen als overgeslagen ── */
+  function handleTimeUp() {
+    setTimeTaken(timeLimitSec);
+    const filled = [...answers];
+    for (let i = filled.length; i < testQuestions.length; i++) {
+      const sa = i === currentIdx ? currentAnswer : "";
+      filled.push({
+        questionId:    testQuestions[i].id,
+        studentAnswer: sa,
+        // Een open antwoord dat al getypt was, kijkt Buffy alsnog na
+        score:         testQuestions[i].type === "open" && sa.trim() ? null : 0,
+        skipped:       true,
+      });
+    }
+    setAnswers(filled);
+    moveToNextPhase(filled);
   }
 
   /* ── start test ── */
@@ -243,12 +226,11 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     setStopConfirm(false);
     setSavedState(null);
     assessRunning.current = false;
-    try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
     startTimer(timeLimitSec);
     setPhase("questions");
   }
 
-  /* ✅ FIX 7: resume saved test */
+  /* resume saved test */
   function handleResume(state: SavedTestState) {
     setTestQuestions(state.testQuestions);
     setAnswers(state.answers);
@@ -256,9 +238,9 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     setCurrentAnswer("");
     setStoppedEarly(false);
     setStopConfirm(false);
-    setSavedState(null);
+    // Zonder dit rekent "tijd bezig" met de limiet die toevallig in het startscherm stond
+    setTimeLimitSec(state.timeLimitSec);
     assessRunning.current = false;
-    try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
     startTimer(state.timeLeft);
     setPhase("questions");
   }
@@ -269,7 +251,6 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     setTimeTaken(timeLimitSec - timeLeftRef.current);
     setStoppedEarly(true);
     setStopConfirm(false);
-    try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
     moveToNextPhase(answers);
   }
 
@@ -294,7 +275,6 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     } else {
       stopTimer();
       setTimeTaken(timeLimitSec - timeLeftRef.current);
-      try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
       moveToNextPhase(updated);
     }
   }
@@ -321,7 +301,6 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     } else {
       stopTimer();
       setTimeTaken(timeLimitSec - timeLeftRef.current);
-      try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
       moveToNextPhase(updated);
     }
   }
@@ -333,14 +312,17 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     const prevIdx = currentIdx - 1;
     const prevQ   = testQuestions[prevIdx];
     const prevAns = answers.find(a => a.questionId === prevQ.id);
-    setAnswers(prev => prev.filter(a => a.questionId !== prevQ.id));
+    const remaining = answers.filter(a => a.questionId !== prevQ.id);
+    setAnswers(remaining);
     setCurrentAnswer(prevAns?.studentAnswer ?? "");
     setCurrentIdx(prevIdx);
+    saveProgress(remaining, prevIdx);
   }
 
   /* ── phase transition ── */
   function moveToNextPhase(finalAnswers: ToetsAnswer[]) {
-    // ✅ FIX 6: evaluate ALL null-score answers (including skipped-with-text)
+    setSavedState(null);
+    // Alle antwoorden zonder score (ook overgeslagen-met-tekst) gaan naar Buffy
     const hasOpen = finalAnswers.some(a => a.score === null);
     if (hasOpen) {
       setPhase("ai-assess");
@@ -350,12 +332,13 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     }
   }
 
-  /* ✅ FIX 3: single evaluation with retry on 429 */
+  /* Eén open vraag nakijken. Geeft score null als het na meerdere pogingen niet lukt. */
   async function evaluateOne(
     entry: ToetsAnswer,
     q: ToetsQuestion,
-  ): Promise<{ score: number; feedback?: string; tip?: string }> {
-    for (let attempt = 0; attempt < 3; attempt++) {
+  ): Promise<{ score: number | null; feedback?: string; tip?: string }> {
+    const MAX_ATTEMPTS = 5;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       try {
         const res = await fetch("/api/evaluate-answer", {
           method:  "POST",
@@ -367,11 +350,6 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
             paragraphId:   q.paragraphId,
           }),
         });
-        if (res.status === 429) {
-          // ✅ FIX 3: rate limited — exponential back-off
-          await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
-          continue;
-        }
         if (res.ok) {
           const { evaluation: ev } = await res.json();
           return {
@@ -380,11 +358,17 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
             tip:      ev.tip || undefined,
           };
         }
+        // 400/404: opnieuw proberen heeft geen zin
+        if (res.status !== 429 && res.status < 500) break;
       } catch {
-        if (attempt < 2) await new Promise(r => setTimeout(r, 1000));
+        // netwerkfout: hieronder even wachten en opnieuw proberen
+      }
+      // Bij een volle limiet (429) of storing steeds iets langer wachten
+      if (attempt < MAX_ATTEMPTS - 1) {
+        await new Promise(r => setTimeout(r, 3000 * (attempt + 1)));
       }
     }
-    return { score: 0 };
+    return { score: null };
   }
 
   /* ✅ FIX 1: parallel batched AI evaluation */
@@ -404,7 +388,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
       const results = await Promise.all(
         batch.map(async entry => {
           const q = testQuestions.find(tq => tq.id === entry.questionId);
-          if (!q) return { id: entry.questionId, score: 0 as number, feedback: undefined, tip: undefined };
+          if (!q) return { id: entry.questionId, score: null, feedback: undefined, tip: undefined };
           const r = await evaluateOne(entry, q);
           return { id: entry.questionId, ...r };
         })
@@ -413,7 +397,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
       for (const r of results) {
         current = current.map(a =>
           a.questionId === r.id
-            ? { ...a, score: r.score, aiFeedback: r.feedback, aiTip: r.tip }
+            ? { ...a, score: r.score, unassessed: r.score === null, aiFeedback: r.feedback, aiTip: r.tip }
             : a
         );
       }
@@ -441,18 +425,28 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     });
   }
 
+  // De timer loopt in een interval en moet de meest recente antwoorden zien
+  useEffect(() => {
+    timeUpRef.current = handleTimeUp;
+  });
+
   /* ── results helpers ── */
   const totalPoints       = answers.reduce((s, a) => s + (a.score ?? 0), 0);
   const fullyCorrectCount = answers.filter(a => a.score === 1).length;
   const partialCount      = answers.filter(a => a.score === 0.5).length;
   const skippedCount      = answers.filter(a => a.skipped).length;
-  const gradeDenominator  = stoppedEarly ? answers.length : testQuestions.length;
+  const unassessedCount   = answers.filter(a => a.unassessed).length;
+  const gradeDenominator  = (stoppedEarly ? answers.length : testQuestions.length) - unassessedCount;
+  const hasGrade          = gradeDenominator > 0;
   const cijfer            = calcCijfer(totalPoints, gradeDenominator);
 
   const diffBreakdown = [1, 2, 3, 4].map(d => {
-    const qs  = stoppedEarly
-      ? testQuestions.filter(q => q.difficulty === d && answers.some(a => a.questionId === q.id))
-      : testQuestions.filter(q => q.difficulty === d);
+    const counts = (q: ToetsQuestion) => {
+      const a = answers.find(ans => ans.questionId === q.id);
+      if (a?.unassessed) return false;
+      return stoppedEarly ? !!a : true;
+    };
+    const qs  = testQuestions.filter(q => q.difficulty === d && counts(q));
     const pts = qs.reduce((s, q) => s + (answers.find(a => a.questionId === q.id)?.score ?? 0), 0);
     return { diff: d, total: qs.length, pts };
   }).filter(d => d.total > 0);
@@ -518,10 +512,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                   style={{ background: C, border: "none" }}>
                   Hervatten
                 </Button>
-                <Button onClick={() => {
-                    try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
-                    setSavedState(null);
-                  }}
+                <Button onClick={() => setSavedState(null)}
                   size="sm" variant="outline" className="text-muted-foreground text-xs">
                   Negeren
                 </Button>
@@ -763,7 +754,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                 {/* ✅ FIX 4: back button */}
                 {currentIdx > 0 && (
                   <button onClick={handleGoBack}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                    className="rounded-lg px-2 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
                     ← Terug
                   </button>
                 )}
@@ -775,7 +766,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                 </Button>
 
                 <button onClick={handleSkip}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                  className="rounded-lg px-2 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
                   Overslaan
                 </button>
 
@@ -783,7 +774,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                 <div className="ml-auto flex items-center gap-2">
                   {!stopConfirm ? (
                     <button onClick={() => setStopConfirm(true)}
-                      className="text-xs font-medium transition-colors hover:opacity-70"
+                      className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:opacity-70"
                       style={{ color: C }}>
                       ■ Stop toets
                     </button>
@@ -791,12 +782,12 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                     <>
                       <span className="text-xs text-muted-foreground">Stoppen?</span>
                       <button onClick={doStopTest}
-                        className="text-xs font-bold rounded-lg px-2 py-1 text-white transition-opacity hover:opacity-80"
+                        className="text-xs font-bold rounded-lg px-3 py-2 text-white transition-opacity hover:opacity-80"
                         style={{ background: C }}>
                         Ja
                       </button>
                       <button onClick={() => setStopConfirm(false)}
-                        className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                        className="rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
                         Nee
                       </button>
                     </>
@@ -839,7 +830,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
 
   /* ── RESULTS ── */
   if (phase === "results") {
-    const passed = cijfer >= 5.5;
+    const passed = hasGrade && cijfer >= 5.5;
 
     return (
       <div className="mt-6 animate-fade-in">
@@ -850,12 +841,29 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           <div className="mb-6 text-center">
             <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Jouw cijfer</p>
             {/* ✅ FIX 9: 10.0 → "10" */}
-            <p className={cn("text-7xl font-black tabular-nums", cijferColor(cijfer))}>
-              {formatCijfer(cijfer)}
-            </p>
-            <p className="mt-1 text-sm font-semibold text-muted-foreground">
-              {passed ? "✅ Voldoende!" : "❌ Onvoldoende"}
-            </p>
+            {hasGrade ? (
+              <>
+                <p className={cn("text-7xl font-black tabular-nums", cijferColor(cijfer))}>
+                  {formatCijfer(cijfer)}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                  {passed ? "✅ Voldoende!" : "❌ Onvoldoende"}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-5xl font-black text-muted-foreground">—</p>
+                <p className="mt-2 text-sm font-semibold text-muted-foreground">
+                  Nog geen cijfer: er zijn geen vragen nagekeken.
+                </p>
+              </>
+            )}
+            {unassessedCount > 0 && (
+              <p className="mx-auto mt-3 max-w-md rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                Buffy kon {unassessedCount} open {unassessedCount === 1 ? "vraag" : "vragen"} niet nakijken.
+                {" "}Die {unassessedCount === 1 ? "telt" : "tellen"} niet mee voor je cijfer. Vergelijk je antwoord hieronder zelf met het goede antwoord.
+              </p>
+            )}
             {stoppedEarly && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Toets gestopt na {answers.length} van {testQuestions.length} vragen
@@ -903,7 +911,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                       }} />
                   </div>
                   <span className="text-xs font-semibold text-muted-foreground w-16 text-right shrink-0">
-                    {pts}/{total}pt
+                    {formatPoints(pts)}/{total}pt
                   </span>
                 </div>
               );
@@ -935,13 +943,18 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                             Deels goed (0,5 pt)
                           </span>
                         )}
+                        {a?.unassessed && (
+                          <span className="rounded-full bg-amber-100 dark:bg-amber-950/30 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                            Niet nagekeken
+                          </span>
+                        )}
                         {a?.score === 0 && !a?.skipped && (
                           <span className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                             style={{ background: C }}>
                             Fout
                           </span>
                         )}
-                        {a?.skipped && (
+                        {a?.skipped && !a?.unassessed && (
                           <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
                             Overgeslagen
                           </span>
@@ -992,7 +1005,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
               🔄 Opnieuw
             </Button>
             <Button onClick={onClose} variant="outline" className="text-muted-foreground">
-              Terug naar vragen
+              Sluiten
             </Button>
           </div>
         </div>

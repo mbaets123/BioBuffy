@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useStoredState } from "@/lib/use-stored-state";
 
 interface Message {
   role: "user" | "assistant";
@@ -14,20 +15,22 @@ interface AIBuddyChatProps {
   paragraphId: string;
 }
 
+const NO_MESSAGES: Message[] = [];
+/** Zoveel berichten bewaren we per paragraaf; de server gebruikt de laatste 20. */
+const MAX_STORED_MESSAGES = 40;
+const MAX_SENT_MESSAGES = 20;
+
 export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
   const storageKey = `biobuffel-chat-${paragraphId}`;
 
-  const [messages, setMessages] = useState<Message[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Alleen afgeronde berichten staan in de opslag. Het antwoord dat nog binnenkomt
+  // zit in `streaming`, een foutmelding in `notice` — die twee gaan nooit mee naar de AI.
+  const [messages, setMessages] = useStoredState<Message[]>(storageKey, NO_MESSAGES);
+  const [streaming, setStreaming] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const isLoading = streaming !== null;
+
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number } | null>(null);
   const [pendingFresh, setPendingFresh] = useState<string | null>(null);
@@ -35,36 +38,18 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** Verzoek waarvan het (halve) antwoord weggegooid moet worden, bv. na "Wis gesprek". */
+  const discardRef = useRef<AbortController | null>(null);
 
-  // Sla berichten op in localStorage (met try/catch voor quota errors).
-  // Niet tijdens het streamen — anders schrijven we bij elk binnenkomend woord.
-  useEffect(() => {
-    if (isLoading) return;
-    if (messages.length > 0) {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(messages));
-      } catch {
-        // localStorage vol — verwijder oudste gesprekken
-        try {
-          for (const key of Object.keys(localStorage)) {
-            if (key.startsWith("biobuffel-chat-")) {
-              localStorage.removeItem(key);
-            }
-          }
-          localStorage.setItem(storageKey, JSON.stringify(messages.slice(-20)));
-        } catch {
-          // Storage volledig onbeschikbaar, geen actie
-        }
-      }
-    }
-  }, [messages, storageKey, isLoading]);
+  // Verlaat de leerling de pagina, dan hoeft de AI niet door te schrijven
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     // Alleen naar beneden scrollen als de gebruiker al onderaan was (of nieuw bericht begint)
     if (scrollRef.current && !showScrollBtn) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, showScrollBtn]);
+  }, [messages, streaming, notice, showScrollBtn]);
 
   function handleScroll() {
     if (!scrollRef.current) return;
@@ -96,117 +81,99 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
     const text = (directText || input).trim();
     if (!text || isLoading) return;
 
-    // Abort any in-progress request
-    if (abortRef.current) abortRef.current.abort();
-
     const userMessage: Message = { role: "user", content: text };
-    const newMessages = freshStart
-      ? [userMessage]
-      : [...messages, userMessage];
+    const newMessages = (freshStart ? [userMessage] : [...messages, userMessage]).slice(-MAX_STORED_MESSAGES);
     setMessages(newMessages);
     setInput("");
-    setIsLoading(true);
-    abortRef.current = new AbortController();
+    setNotice(null);
+    setStreaming("");
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let answer = "";
 
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: newMessages,
+          messages: newMessages.slice(-MAX_SENT_MESSAGES),
           paragraphId,
         }),
-        signal: abortRef.current.signal,
+        signal: controller.signal,
       });
 
-      if (!res.ok) {
-        const err = await res.json();
-        setMessages([
-          ...newMessages,
-          { role: "assistant", content: err.error || "Er ging iets mis." },
-        ]);
-        setIsLoading(false);
+      if (!res.ok || !res.body) {
+        const err = await res.json().catch(() => null);
+        setNotice(err?.error || "Er ging iets mis. Probeer het opnieuw.");
         return;
       }
 
-      const reader = res.body?.getReader();
-      if (!reader) {
-        setMessages([...newMessages, { role: "assistant", content: "Er ging iets mis met de verbinding. Probeer het opnieuw." }]);
-        setIsLoading(false);
-        return;
-      }
-
+      const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      let assistantContent = "";
       let buffer = "";
 
-      setMessages([...newMessages, { role: "assistant", content: "" }]);
+      const consume = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data: ")) return;
+        const data = trimmed.slice(6);
+        if (data === "[DONE]") return;
+        try {
+          const delta = JSON.parse(data).choices?.[0]?.delta?.content;
+          if (typeof delta === "string" && delta) {
+            answer += delta;
+            setStreaming(answer);
+          }
+        } catch {
+          // geen geldige JSON-regel (bv. een keep-alive commentaar): overslaan
+        }
+      };
 
-      while (reader) {
+      for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
-        // Keep the last (potentially incomplete) line in the buffer
+        // De laatste regel kan nog onvolledig zijn: bewaren voor de volgende chunk
         buffer = lines.pop() || "";
+        lines.forEach(consume);
+      }
+      consume(buffer + decoder.decode());
 
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data: ")) continue;
-          const data = trimmed.slice(6);
-          if (data === "[DONE]") continue;
-
-          try {
-            const parsed = JSON.parse(data);
-            const delta = parsed.choices?.[0]?.delta?.content || "";
-            assistantContent += delta;
-            setMessages((prev) => {
-              const updated = [...prev];
-              updated[updated.length - 1] = {
-                role: "assistant",
-                content: assistantContent,
-              };
-              return updated;
-            });
-          } catch {
-            // incomplete JSON, will be completed in next chunk
-          }
-        }
+      if (!answer.trim()) {
+        setNotice("Ik kreeg geen antwoord binnen. Probeer het nog een keer 🦬");
       }
     } catch {
-      setMessages([
-        ...newMessages,
-        {
-          role: "assistant",
-          content: "Er ging iets mis met de verbinding. Probeer het opnieuw.",
-        },
-      ]);
+      // Zelf gestopt (Stop-knop, wissen, pagina verlaten) is geen fout
+      if (!controller.signal.aborted) {
+        setNotice("Er ging iets mis met de verbinding. Probeer het opnieuw.");
+      }
+    } finally {
+      // Ook een afgebroken antwoord bewaren: wat er al stond is het lezen waard
+      if (answer.trim() && discardRef.current !== controller) {
+        const finalAnswer = answer;
+        setMessages((prev) =>
+          [...prev, { role: "assistant" as const, content: finalAnswer }].slice(-MAX_STORED_MESSAGES)
+        );
+      }
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setStreaming(null);
+        inputRef.current?.focus();
+      }
     }
-
-    setIsLoading(false);
-    inputRef.current?.focus();
   }
 
-  function handleRefresh() {
+  function handleStop() {
     abortRef.current?.abort();
-    setIsLoading(false);
-    // Verwijder altijd het laatste assistant-bericht (ook als het al gedeeltelijk gevuld is)
-    setMessages((prev) => {
-      const last = prev[prev.length - 1];
-      if (last?.role === "assistant") {
-        return prev.slice(0, -1);
-      }
-      return prev;
-    });
   }
 
   function handleClearChat() {
+    discardRef.current = abortRef.current;
     abortRef.current?.abort();
-    setIsLoading(false);
-    setMessages([]);
+    setMessages(null);
+    setNotice(null);
     setConfirmClear(false);
-    localStorage.removeItem(storageKey);
   }
 
   return (
@@ -244,8 +211,8 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
       )}
       {/* Messages */}
       <div className="relative min-h-0 flex-1">
-      <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto p-4 space-y-3">
-        {messages.length === 0 && (
+      <div ref={scrollRef} onScroll={handleScroll} role="log" aria-label="Gesprek met Buffy" className="h-full overflow-y-auto p-4 space-y-3">
+        {messages.length === 0 && !isLoading && !notice && (
           <div className="flex flex-col items-center justify-center h-full text-center py-8">
             <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-gres-yellow/20 to-green-400/10 shadow-md animate-pulse">
               <span className="text-3xl">🦬</span>
@@ -256,10 +223,16 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
             <p className="mt-1 text-xs text-muted-foreground max-w-[220px]">
               Stel me een vraag, of klik op een bubbel hieronder. Ik help je met deze les! 💯
             </p>
+            <p className="mt-3 text-[11px] leading-snug text-muted-foreground/80 max-w-[240px]">
+              Ik ben een AI en maak soms fouten. Zet geen persoonlijke dingen in de chat, zoals je achternaam of adres.
+            </p>
           </div>
         )}
 
-        {messages.map((msg, i) => (
+        {[
+          ...messages,
+          ...(streaming !== null ? [{ role: "assistant" as const, content: streaming }] : []),
+        ].map((msg, i) => (
           <div
             key={i}
             className={cn(
@@ -293,6 +266,11 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
                       h2: ({ children }) => <p className="mb-1 font-bold text-base">{children}</p>,
                       h3: ({ children }) => <p className="mb-1 font-bold">{children}</p>,
                       code: ({ children }) => <code className="rounded bg-black/10 px-1 py-0.5 text-xs">{children}</code>,
+                      a: ({ children, href }) => (
+                        <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
+                          {children}
+                        </a>
+                      ),
                     }}
                   >
                     {msg.content}
@@ -310,6 +288,17 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
             </div>
           </div>
         ))}
+
+        {notice && (
+          <div className="flex gap-2 justify-start" role="alert">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gres-yellow/30 to-green-400/20 text-sm mt-0.5">
+              🦬
+            </div>
+            <div className="max-w-[80%] rounded-2xl rounded-bl-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3.5 py-2.5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
+              {notice}
+            </div>
+          </div>
+        )}
       </div>
       {/* Scroll-naar-beneden knop */}
       {showScrollBtn && (
@@ -398,12 +387,13 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
               }
             }}
             placeholder="Stel een vraag over deze les"
+            aria-label="Stel een vraag aan Buffy"
             rows={1}
             className="flex-1 resize-none rounded-xl border border-gres-blue/15 bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-gres-blue/30"
           />
           {isLoading ? (
             <Button
-              onClick={handleRefresh}
+              onClick={handleStop}
               aria-label="Stop het antwoord"
               className="shrink-0 min-h-[44px] bg-orange-500 hover:bg-orange-600 text-white rounded-xl px-4"
             >

@@ -16,20 +16,32 @@ const DIFFICULTY_LABELS: Record<number, string> = {
   4: "Expert",
 };
 
+/** Resultaat van een eerdere poging, bewaard door QuestionSection. */
+export type PreviousResult = "correct" | "wrong" | "open";
+
+const PREVIOUS_LABELS: Record<PreviousResult, string> = {
+  correct: "✓ Eerder goed",
+  wrong: "Eerder fout",
+  open: "Eerder gemaakt",
+};
+
 interface QuestionCardProps {
   question: Question;
   index: number;
+  /** Laat zien dat de leerling deze vraag bij een eerder bezoek al maakte. */
+  previous?: PreviousResult;
   onAnswered?: (questionId: string, correct: boolean | null) => void;
 }
 
-export function QuestionCard({ question, index, onAnswered }: QuestionCardProps) {
+export function QuestionCard({ question, index, previous, onAnswered }: QuestionCardProps) {
+  const isOpen = question.type === "open";
   const [answer, setAnswer] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
 
   function handleSubmit() {
     if (!answer.trim()) return;
-    if (question.type === "open") {
+    if (isOpen) {
       setIsCorrect(false);
       setSubmitted(true);
       onAnswered?.(question.id, null); // open vragen: geen auto-beoordeling
@@ -102,17 +114,31 @@ export function QuestionCard({ question, index, onAnswered }: QuestionCardProps)
     <div
       className="rounded-2xl border bg-card p-5 transition-all"
       style={
-        submitted && isCorrect
+        !submitted || isOpen
+          ? undefined
+          : isCorrect
           ? { borderColor: "#8AB9AE", backgroundColor: "rgba(138,185,174,0.10)" }
-          : submitted && !isCorrect
-          ? { borderColor: "#E94E5B", backgroundColor: "rgba(233,78,91,0.08)" }
-          : undefined
+          : { borderColor: "#E94E5B", backgroundColor: "rgba(233,78,91,0.08)" }
       }
     >
       {/* Header */}
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+        <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
           Vraag {index + 1}
+          {previous && !submitted && (
+            <span
+              className="rounded-full px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal"
+              style={
+                previous === "correct"
+                  ? { backgroundColor: "rgba(138,185,174,0.25)", color: "#3d6b60" }
+                  : previous === "wrong"
+                  ? { backgroundColor: "rgba(233,78,91,0.12)", color: "#c23a46" }
+                  : undefined
+              }
+            >
+              {PREVIOUS_LABELS[previous]}
+            </span>
+          )}
         </span>
         <div className="flex items-center gap-2">
           <span
@@ -204,7 +230,7 @@ export function QuestionCard({ question, index, onAnswered }: QuestionCardProps)
       {/* Feedback */}
       {submitted && (
         <div className="space-y-3">
-          {question.type === "open" ? (
+          {isOpen ? (
             <div className="rounded-xl bg-gres-blue/5 border border-gres-blue/15 p-4">
               <div className="flex items-center gap-2 mb-3">
                 <span className="text-lg">📝</span>
@@ -264,14 +290,13 @@ export function QuestionCard({ question, index, onAnswered }: QuestionCardProps)
             </p>
           </div>
 
-          {isCorrect && (
-            <Button
-              onClick={handleRetry}
-              className="bg-gres-blue hover:bg-gres-blue-light text-white"
-            >
-              Opnieuw proberen
-            </Button>
-          )}
+          <Button
+            onClick={handleRetry}
+            variant={isCorrect ? "outline" : "default"}
+            className={isCorrect ? "text-muted-foreground" : "bg-gres-blue hover:bg-gres-blue-light text-white"}
+          >
+            {isCorrect ? "Nog een keer" : "Opnieuw proberen"}
+          </Button>
         </div>
       )}
     </div>

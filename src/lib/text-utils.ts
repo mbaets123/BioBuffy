@@ -26,11 +26,47 @@ export function levenshtein(a: string, b: string): number {
   return dp[m][n];
 }
 
-/** Allow small typos: 1 char for short words, 2 for longer */
+/** Twee buurletters omgewisseld, zoals "celkren" voor "celkern". */
+function isAdjacentSwap(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  const i = [...a].findIndex((ch, idx) => ch !== b[idx]);
+  return (
+    i >= 0 &&
+    i < a.length - 1 &&
+    a[i] === b[i + 1] &&
+    a[i + 1] === b[i] &&
+    a.slice(i + 2) === b.slice(i + 2)
+  );
+}
+
+/**
+ * Staat een typfout toe, maar alleen waar dat geen ander begrip oplevert.
+ *
+ * - Korte antwoorden (t/m 4 letters) en antwoorden met een cijfer moeten exact kloppen:
+ *   "oor" is geen typfout van "oog" en "RNA" geen typfout van "DNA".
+ * - Middellange antwoorden (5-8 letters) mogen één letter te veel of te weinig hebben,
+ *   of twee omgewisselde letters. Een vervangen letter telt niet als typfout, want dat
+ *   maakt van "bloed" een "bloem".
+ * - Lange antwoorden mogen twee fouten bevatten.
+ */
 export function isCloseEnough(student: string, correct: string): boolean {
   const s = normalize(student);
   const c = normalize(correct);
   if (s === c) return true;
-  const maxDist = c.length <= 6 ? 1 : 2;
-  return levenshtein(s, c) <= maxDist;
+  if (!s || c.length <= 4 || /\d/.test(c)) return false;
+  if (c.length <= 8) {
+    if (isAdjacentSwap(s, c)) return true;
+    return Math.abs(s.length - c.length) === 1 && levenshtein(s, c) === 1;
+  }
+  return levenshtein(s, c) <= 2;
+}
+
+/** Eerlijk schudden (Fisher–Yates). `sort(() => Math.random() - 0.5)` geeft een scheve verdeling. */
+export function shuffle<T>(items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 }
