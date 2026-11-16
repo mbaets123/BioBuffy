@@ -29,8 +29,9 @@ export const TRANSCRIPT_LIMIT = 3000;
 export const RATE_LIMITS = {
   chat: { perMinute: 90, perDay: 3000 },
   generate: { perMinute: 60, perDay: 2000 },
-  // Een oefentoets kijkt meerdere open vragen tegelijk na, vandaar de ruimste limiet.
-  evaluate: { perMinute: 120, perDay: 4000 },
+  // Ruimste limiet: een oefentoets bestaat voor een groot deel uit open vragen, en een
+  // klas die samen een toets maakt levert die allemaal rond hetzelfde moment in.
+  evaluate: { perMinute: 300, perDay: 6000 },
 } as const;
 
 export type AiRoute = keyof typeof RATE_LIMITS;

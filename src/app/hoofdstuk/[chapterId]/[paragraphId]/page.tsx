@@ -36,7 +36,7 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
   const videoId = getYouTubeId(paragraph.videoUrl);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6 md:pb-8">
         {/* Sidebar - altijd fixed, zweeft over de content */}
         <div className="fixed bottom-4 right-4 z-40 md:top-20 md:bottom-auto">
           <ParagraphSidebar chapter={chapter} />

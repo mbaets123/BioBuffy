@@ -12,30 +12,33 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-gres-blue/10 bg-white dark:bg-gray-900 shadow-lg">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-3">
+        <Link href="/" className="flex min-w-0 items-center gap-3">
           <Image
             src="/buffy-logo.png"
             alt="Buffy de bizon"
             width={40}
             height={40}
-            className="rounded-full shadow-sm ring-2 ring-gres-yellow/40"
+            className="shrink-0 rounded-full shadow-sm ring-2 ring-gres-yellow/40"
           />
-          <div className="flex flex-col">
-            <span className="font-heading text-base leading-tight text-gres-blue tracking-wide">
+          <div className="flex min-w-0 flex-col">
+            <span className="whitespace-nowrap font-heading text-sm leading-tight text-gres-blue tracking-wide sm:text-base">
               Biologie met Buffy
             </span>
-            <span className="text-[10px] font-medium uppercase tracking-widest text-gres-yellow">
+            {/* Op een telefoon is er naast de knoppen geen plek voor een tweede regel */}
+            <span className="hidden text-[10px] font-medium uppercase tracking-widest text-gres-yellow sm:block">
               Leerjaar 1 vmbo t - havo
             </span>
           </div>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {!isHome && (
             <Link
               href="/"
-              className="rounded-lg bg-gres-blue/10 px-4 py-2 text-sm font-medium text-gres-blue transition-all hover:bg-gres-blue/20"
+              aria-label="Naar het hoofdmenu"
+              className="flex h-10 items-center rounded-lg bg-gres-blue/10 px-3 text-sm font-medium text-gres-blue transition-all hover:bg-gres-blue/20 sm:px-4"
             >
-              Hoofdmenu
+              <span className="sm:hidden" aria-hidden="true">🏠</span>
+              <span className="hidden sm:inline">Hoofdmenu</span>
             </Link>
           )}
           <DarkModeToggle />

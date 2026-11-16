@@ -136,6 +136,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   const timeLeftRef   = useRef(0); // always-current time for saving
   const deadlineRef   = useRef(0); // tijdstip waarop de toets afloopt
   const timeUpRef     = useRef<() => void>(() => {});
+  const aiDownRef     = useRef(false); // nakijken mislukte al eens tijdens deze ronde
 
   /* ── ai-assess state ── */
   const [assessProgress, setAssessProgress] = useState(0);
@@ -337,8 +338,14 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     entry: ToetsAnswer,
     q: ToetsQuestion,
   ): Promise<{ score: number | null; feedback?: string; tip?: string }> {
-    const MAX_ATTEMPTS = 5;
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    // Een volle limiet (429) lost zichzelf binnen een minuut op: daar loont wachten.
+    // Bij een storing proberen we het nog één keer; ligt de AI er echt uit, dan laten
+    // we de leerling niet per vraag opnieuw wachten.
+    let attemptsLeft = aiDownRef.current ? 1 : 2;
+    let waitedForLimit = 0;
+    while (attemptsLeft > 0) {
+      attemptsLeft--;
+      let limited = false;
       try {
         const res = await fetch("/api/evaluate-answer", {
           method:  "POST",
@@ -358,16 +365,21 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
             tip:      ev.tip || undefined,
           };
         }
+        limited = res.status === 429;
         // 400/404: opnieuw proberen heeft geen zin
-        if (res.status !== 429 && res.status < 500) break;
+        if (!limited && res.status < 500) return { score: null };
       } catch {
-        // netwerkfout: hieronder even wachten en opnieuw proberen
+        // netwerkfout: telt als storing
       }
-      // Bij een volle limiet (429) of storing steeds iets langer wachten
-      if (attempt < MAX_ATTEMPTS - 1) {
-        await new Promise(r => setTimeout(r, 3000 * (attempt + 1)));
+      if (limited && waitedForLimit < 4) {
+        waitedForLimit++;
+        attemptsLeft++; // wachten op de limiet kost geen poging
+        await new Promise(r => setTimeout(r, 4000 * waitedForLimit));
+      } else if (attemptsLeft > 0) {
+        await new Promise(r => setTimeout(r, 1500));
       }
     }
+    aiDownRef.current = true;
     return { score: null };
   }
 
@@ -375,6 +387,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   async function runAiAssessment(finalAnswers: ToetsAnswer[]) {
     if (assessRunning.current) return;
     assessRunning.current = true;
+    aiDownRef.current = false;
 
     const toAssess = finalAnswers.filter(a => a.score === null);
     setAssessTotal(toAssess.length);
@@ -854,7 +867,9 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
               <>
                 <p className="text-5xl font-black text-muted-foreground">—</p>
                 <p className="mt-2 text-sm font-semibold text-muted-foreground">
-                  Nog geen cijfer: er zijn geen vragen nagekeken.
+                  {answers.length === 0
+                    ? "Nog geen cijfer: je hebt nog geen vraag beantwoord."
+                    : "Nog geen cijfer: er kon geen vraag worden nagekeken."}
                 </p>
               </>
             )}
@@ -925,7 +940,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                 className="flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-all hover:opacity-80"
                 style={{ borderColor: `${C}40`, background: `${C}08`, color: C }}>
                 <span className={cn("text-xs transition-transform", showReview && "rotate-90")}>▶</span>
-                Bekijk {reviewAnswers.length} vraag{reviewAnswers.length !== 1 ? "en" : ""} om van te leren
+                Bekijk {reviewAnswers.length} {reviewAnswers.length === 1 ? "vraag" : "vragen"} om van te leren
               </button>
 
               {showReview && (
