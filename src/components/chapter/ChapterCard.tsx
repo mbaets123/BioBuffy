@@ -1,19 +1,23 @@
 import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { getChapterColors } from "@/lib/chapter-colors";
+import type { ParagraphTotal } from "@/lib/progress";
+import { ProgressLabel } from "./ProgressLabel";
 import type { Chapter } from "@/types";
 
 interface ChapterCardProps {
   chapter: Chapter;
+  /** Aantal vragen per paragraaf, voor de voortgang */
+  totals: ParagraphTotal[];
 }
 
-export function ChapterCard({ chapter }: ChapterCardProps) {
+export function ChapterCard({ chapter, totals }: ChapterCardProps) {
   const colors = getChapterColors(chapter.order);
 
   return (
-    <Link href={`/hoofdstuk/${chapter.id}`}>
+    <Link href={`/hoofdstuk/${chapter.id}`} className="rounded-xl">
       <Card
-        className={`group relative flex h-full flex-col overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${colors.border}`}
+        className={`group relative flex h-full flex-col overflow-hidden pt-0 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${colors.border}`}
       >
         {/* Hero banner met Buffy afbeelding */}
         <div className="relative h-32 overflow-hidden">
@@ -43,7 +47,7 @@ export function ChapterCard({ chapter }: ChapterCardProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col">
-            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+            <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
               {chapter.description}
             </p>
             <div className="mt-auto flex items-center justify-between">
@@ -51,10 +55,11 @@ export function ChapterCard({ chapter }: ChapterCardProps) {
                 📖 {chapter.paragraphs.length}{" "}
                 {chapter.paragraphs.length === 1 ? "paragraaf" : "paragrafen"}
               </span>
-              <span className="text-xs font-medium text-gres-blue/60 transition-colors group-hover:text-gres-blue">
+              <span className="text-sm font-semibold text-gres-blue">
                 Bekijk →
               </span>
             </div>
+            <ProgressLabel paragraphs={totals} />
           </CardContent>
         </div>
       </Card>

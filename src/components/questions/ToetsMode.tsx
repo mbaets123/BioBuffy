@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { normalize, isCloseEnough, shuffle } from "@/lib/text-utils";
+import { evaluateAnswer, MAX_ANSWER_LENGTH } from "@/lib/evaluate";
+import { toetsKey } from "@/lib/progress";
 import { useStoredState } from "@/lib/use-stored-state";
 import type { Question } from "@/types";
 
@@ -30,7 +32,7 @@ interface ToetsAnswer {
   aiTip?: string;
 }
 
-interface SavedTestState {
+export interface SavedTestState {
   testQuestions: ToetsQuestion[];
   currentIdx: number;
   answers: ToetsAnswer[];
@@ -48,7 +50,13 @@ interface ToetsModeProps {
 /* ─── constants ─────────────────────────────────────────────── */
 
 const C           = "#E94E5B";
+/** Rood voor tekst en voor vlakken met witte tekst: C zelf is daar te licht voor. */
+const C_TEXT      = "var(--gres-red-text)";
+const C_FILL      = "var(--gres-red)";
 const BATCH_SIZE  = 3; // parallel AI calls per batch (rate-limit safe)
+
+const CARD_CLASS = "scroll-mt-20 rounded-2xl border-2 p-4 outline-none animate-fade-in sm:p-6";
+const CARD_STYLE = { borderColor: `${C}50`, background: `linear-gradient(135deg, ${C}06 0%, ${C}02 100%)` };
 
 const TIME_OPTIONS = [
   { label: "5 min",  seconds: 300  },
@@ -59,9 +67,9 @@ const TIME_OPTIONS = [
 ];
 
 const DIFF_LABELS: Record<number, { label: string; color: string }> = {
-  1: { label: "Basis",     color: "text-green-600 dark:text-green-400"   },
-  2: { label: "Toepassen", color: "text-[#E94E5B]"                      },
-  3: { label: "Uitdaging", color: "text-orange-600 dark:text-orange-400" },
+  1: { label: "Basis",     color: "text-green-700 dark:text-green-400"   },
+  2: { label: "Toepassen", color: "text-gres-red"                        },
+  3: { label: "Uitdaging", color: "text-orange-700 dark:text-orange-400" },
   4: { label: "Expert",    color: "text-purple-600 dark:text-purple-400" },
 };
 
@@ -78,7 +86,7 @@ function calcCijfer(points: number, total: number): number {
   return Math.round(((points / total) * 9 + 1) * 10) / 10;
 }
 
-// ✅ FIX 9: 10.0 → "10", 7.5 → "7,5"
+// 10.0 → "10", 7.5 → "7,5"
 function formatCijfer(c: number): string {
   return (c % 1 === 0 ? c.toFixed(0) : c.toFixed(1)).replace(".", ",");
 }
@@ -89,8 +97,8 @@ function formatPoints(points: number): string {
 }
 
 function cijferColor(c: number): string {
-  if (c >= 7)   return "text-green-600 dark:text-green-400";
-  if (c >= 5.5) return "text-amber-600 dark:text-amber-400";
+  if (c >= 7)   return "text-green-700 dark:text-green-400";
+  if (c >= 5.5) return "text-amber-700 dark:text-amber-400";
   return "text-red-600 dark:text-red-400";
 }
 
@@ -111,8 +119,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     ? paragraphs.filter(p => allParagraphIds.includes(p.id))
     : allParagraphIds.map(id => ({ id, title: id }));
 
-  // ✅ FIX 7: localStorage key per toets
-  const saveKey = `biobuffel-toets-${paragraphTitle.slice(0, 60)}`;
+  const saveKey = toetsKey(paragraphTitle);
 
   /* ── setup state ── */
   const [phase, setPhase]               = useState<Phase>("intro");
@@ -145,7 +152,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   /* ── results/confirm state ── */
   const [showReview,   setShowReview]   = useState(false);
   const [stoppedEarly, setStoppedEarly] = useState(false);
-  // ✅ FIX 2: stop confirmation
+  // stop confirmation
   const [stopConfirm, setStopConfirm] = useState(false);
 
   /* ── timer ── */
@@ -246,7 +253,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     setPhase("questions");
   }
 
-  /* ✅ FIX 2: stop with confirmation — called after user confirms */
+  /* stop with confirmation — called after user confirms */
   function doStopTest() {
     stopTimer();
     setTimeTaken(timeLimitSec - timeLeftRef.current);
@@ -284,7 +291,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   function handleSkip() {
     const q = testQuestions[currentIdx];
     if (!q) return;
-    // ✅ FIX 6: open question with typed text → still evaluate with AI (score=null, skipped=true for display)
+    // open question with typed text → still evaluate with AI (score=null, skipped=true for display)
     const hasText = q.type === "open" && currentAnswer.trim();
     const updated = [...answers, {
       questionId:    q.id,
@@ -306,7 +313,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     }
   }
 
-  /* ✅ FIX 4: go back to previous question */
+  /* go back to previous question */
   function handleGoBack() {
     if (currentIdx === 0) return;
     setStopConfirm(false);
@@ -345,32 +352,21 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     let waitedForLimit = 0;
     while (attemptsLeft > 0) {
       attemptsLeft--;
-      let limited = false;
-      try {
-        const res = await fetch("/api/evaluate-answer", {
-          method:  "POST",
-          headers: { "Content-Type": "application/json" },
-          body:    JSON.stringify({
-            question:      q.question,
-            correctAnswer: q.answer,
-            studentAnswer: entry.studentAnswer,
-            paragraphId:   q.paragraphId,
-          }),
-        });
-        if (res.ok) {
-          const { evaluation: ev } = await res.json();
-          return {
-            score:    ev.score === "goed" ? 1 : ev.score === "deels" ? 0.5 : 0,
-            feedback: ev.feedback,
-            tip:      ev.tip || undefined,
-          };
-        }
-        limited = res.status === 429;
-        // 400/404: opnieuw proberen heeft geen zin
-        if (!limited && res.status < 500) return { score: null };
-      } catch {
-        // netwerkfout: telt als storing
+      const result = await evaluateAnswer({
+        question:      q.question,
+        correctAnswer: q.answer,
+        studentAnswer: entry.studentAnswer,
+        paragraphId:   q.paragraphId,
+      });
+      if (result.ok) {
+        const ev = result.evaluation;
+        return {
+          score:    ev.score === "goed" ? 1 : ev.score === "deels" ? 0.5 : 0,
+          feedback: ev.feedback,
+          tip:      ev.tip || undefined,
+        };
       }
+      const limited = result.reason === "busy";
       if (limited && waitedForLimit < 4) {
         waitedForLimit++;
         attemptsLeft++; // wachten op de limiet kost geen poging
@@ -383,7 +379,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     return { score: null };
   }
 
-  /* ✅ FIX 1: parallel batched AI evaluation */
+  /* parallel batched AI evaluation */
   async function runAiAssessment(finalAnswers: ToetsAnswer[]) {
     if (assessRunning.current) return;
     assessRunning.current = true;
@@ -443,6 +439,22 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     timeUpRef.current = handleTimeUp;
   });
 
+  /* Nieuwe vraag of nieuw scherm: begin bovenaan. Zonder dit sta je na een lange vraag halverwege
+     de volgende. Het invoerveld krijgt alleen op een computer meteen de focus: op een telefoon
+     springt het toetsenbord anders over de vraag heen. */
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    card.scrollIntoView({ block: "start" });
+    const field = card.querySelector<HTMLElement>("textarea, input[type=text], [data-slot=input]");
+    if (phase === "questions" && field && window.matchMedia("(hover: hover)").matches) {
+      field.focus({ preventScroll: true });
+    } else {
+      card.focus({ preventScroll: true });
+    }
+  }, [phase, currentIdx]);
+
   /* ── results helpers ── */
   const totalPoints       = answers.reduce((s, a) => s + (a.score ?? 0), 0);
   const fullyCorrectCount = answers.filter(a => a.score === 1).length;
@@ -486,9 +498,8 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     const questionCount = calcQuestionCount(timeLimitSec, pool.length);
 
     return (
-      <div className="mt-6 animate-fade-in">
-        <div className="rounded-2xl border-2 p-6"
-          style={{ borderColor: `${C}30`, background: `linear-gradient(135deg, ${C}06 0%, ${C}02 100%)` }}>
+      <div>
+        <div ref={cardRef} tabIndex={-1} className={CARD_CLASS} style={CARD_STYLE}>
 
           {/* Header */}
           <div className="mb-5 flex items-center gap-3">
@@ -497,24 +508,24 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
               🦬
             </div>
             <div>
-              <h3 className="font-bold text-foreground">Oefentoets</h3>
-              <p className="text-xs text-muted-foreground">{paragraphTitle}</p>
+              <h2 className="text-lg font-bold text-foreground">Oefentoets</h2>
+              <p className="text-sm text-muted-foreground">{paragraphTitle}</p>
             </div>
             <button onClick={onClose}
-              className="ml-auto text-xs text-muted-foreground hover:text-foreground transition-colors">
+              className="ml-auto min-h-11 shrink-0 px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               ✕ Sluiten
             </button>
           </div>
 
-          {/* ✅ FIX 7: Resume saved test prompt */}
+          {/* Resume saved test prompt */}
           {savedState && (
             <div className="mb-5 rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
               style={{ borderColor: `${C}30`, background: `${C}08` }}>
               <div>
-                <p className="text-sm font-semibold" style={{ color: C }}>
-                  💾 Onafgemaakte toets gevonden
+                <p className="text-sm font-semibold" style={{ color: C_TEXT }}>
+                  💾 Je toets is nog niet af
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   {savedState.answers.length} van {savedState.testQuestions.length} vragen beantwoord
                   · {formatTime(savedState.timeLeft)} over
                 </p>
@@ -522,12 +533,12 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
               <div className="flex gap-2 shrink-0">
                 <Button onClick={() => handleResume(savedState)} size="sm"
                   className="text-white hover:opacity-90"
-                  style={{ background: C, border: "none" }}>
-                  Hervatten
+                  style={{ background: C_FILL, border: "none" }}>
+                  Ga verder
                 </Button>
                 <Button onClick={() => setSavedState(null)}
-                  size="sm" variant="outline" className="text-muted-foreground text-xs">
-                  Negeren
+                  size="sm" variant="outline" >
+                  Weggooien
                 </Button>
               </div>
             </div>
@@ -535,20 +546,20 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
 
           {/* Tijdlimiet */}
           <div className="mb-5">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">⏱ Tijdlimiet</p>
-            <div className="grid grid-cols-5 gap-2">
+            <p className="mb-2 text-sm font-bold text-foreground">⏱ Hoeveel tijd heb je?</p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {TIME_OPTIONS.map(({ label, seconds }) => {
                 const qCount = calcQuestionCount(seconds, pool.length);
                 return (
-                  <button key={seconds} onClick={() => setTimeLimitSec(seconds)}
+                  <button key={seconds} aria-pressed={timeLimitSec === seconds} onClick={() => setTimeLimitSec(seconds)}
                     className={cn("rounded-xl border py-2.5 text-sm font-semibold transition-all flex flex-col items-center gap-0.5",
                       timeLimitSec === seconds ? "text-white shadow-md" : "bg-card")}
                     style={timeLimitSec === seconds
-                      ? { background: C, borderColor: C }
+                      ? { background: C_FILL, borderColor: C_FILL }
                       : { borderColor: `${C}35` }}>
                     <span>{label}</span>
-                    <span className={cn("text-[10px] font-normal", timeLimitSec === seconds ? "opacity-75" : "text-muted-foreground")}>
-                      ~{qCount}v
+                    <span className={cn("text-xs font-normal", timeLimitSec === seconds ? "" : "text-muted-foreground")}>
+                      {qCount} vragen
                     </span>
                   </button>
                 );
@@ -560,11 +571,11 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           {showParagraphFilter && (
             <div className="mb-5">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">📚 Paragrafen</p>
+                <p className="text-sm font-bold text-foreground">📚 Waarover?</p>
                 <button onClick={() => setSelectedParagraphs(new Set(allParagraphIds))}
-                  className="text-[10px] font-medium hover:opacity-70 transition-opacity"
-                  style={{ color: C }}>
-                  Alles selecteren
+                  className="min-h-11 text-sm font-medium underline underline-offset-4"
+                  style={{ color: C_TEXT }}>
+                  Kies alles
                 </button>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -574,16 +585,16 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                   return (
                     <label key={p.id}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-all select-none",
+                        "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-all select-none",
                         checked ? "text-white" : "bg-card hover:opacity-80"
                       )}
-                      style={checked ? { background: C, borderColor: C } : { borderColor: `${C}30` }}>
+                      style={checked ? { background: C_FILL, borderColor: C_FILL } : { borderColor: `${C}30` }}>
                       <input type="checkbox" checked={checked} onChange={() => toggleParagraph(p.id)}
                         disabled={checked && selectedParagraphs.size === 1}
-                        className="shrink-0 accent-white" />
-                      <span className="font-medium truncate flex-1">{p.title}</span>
-                      <span className={cn("text-[10px] shrink-0", checked ? "opacity-70" : "text-muted-foreground")}>
-                        {count}v
+                        className="h-4 w-4 shrink-0 accent-white" />
+                      <span className="flex-1 font-medium">{p.title}</span>
+                      <span className={cn("shrink-0 text-xs", checked ? "" : "text-muted-foreground")}>
+                        {count} vragen
                       </span>
                     </label>
                   );
@@ -594,8 +605,8 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
 
           {/* Niveau filter */}
           <div className="mb-5">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">🎯 Niveau</p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            <p className="mb-2 text-sm font-bold text-foreground">🎯 Hoe moeilijk?</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {([
                 { value: "all" as const, label: "Alle niveaus" },
                 { value: 1, label: "★ Basis"       },
@@ -607,15 +618,15 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                   ? questions.filter(q => selectedParagraphs.has(q.paragraphId)).length
                   : questions.filter(q => q.difficulty === value && selectedParagraphs.has(q.paragraphId)).length;
                 return (
-                  <button key={String(value)} onClick={() => setSelectedDiff(value)}
+                  <button key={String(value)} aria-pressed={selectedDiff === value} onClick={() => setSelectedDiff(value)}
                     disabled={count === 0}
-                    className={cn("rounded-xl border px-2 py-2.5 text-xs font-semibold transition-all disabled:opacity-40",
+                    className={cn("min-h-11 rounded-xl border px-2 py-2.5 text-sm font-semibold transition-all disabled:opacity-40",
                       selectedDiff === value ? "text-white shadow-md" : "bg-card")}
                     style={selectedDiff === value
-                      ? { background: C, borderColor: C }
+                      ? { background: C_FILL, borderColor: C_FILL }
                       : { borderColor: `${C}30` }}>
                     {label}
-                    <span className="ml-1 opacity-60">({count})</span>
+                    <span className="ml-1 font-normal">({count})</span>
                   </button>
                 );
               })}
@@ -625,22 +636,22 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           {/* Spelregels */}
           <div className="mb-5 rounded-xl border p-4 text-sm space-y-1.5 bg-white/60 dark:bg-gray-900/40"
             style={{ borderColor: `${C}20` }}>
-            <p className="font-semibold text-foreground mb-2">📋 Spelregels</p>
+            <p className="font-semibold text-foreground mb-2">📋 Zo werkt het</p>
             {([
-              `${questionCount} vragen uit ${pool.length} beschikbaar — door elkaar geschud`,
-              "Geen feedback tijdens de toets",
+              `Je krijgt ${questionCount} vragen door elkaar.`,
+              "Pas aan het eind zie je wat goed en fout was.",
               null, // rendered separately below
-              `Tijdlimiet: ${TIME_OPTIONS.find(t => t.seconds === timeLimitSec)?.label} — bij nul worden resterende vragen overgeslagen`,
-              "Je kunt één vraag teruggaan en de toets vroegtijdig stoppen",
+              `Je hebt ${timeLimitSec / 60} minuten. Is de tijd op, dan stopt de toets.`,
+              "Je kunt een vraag terug, en eerder stoppen mag ook.",
             ] as (string | null)[]).map((rule, i) => (
               <p key={i} className="text-muted-foreground flex gap-2">
-                <span className="font-bold shrink-0" style={{ color: C }}>{i + 1}.</span>
+                <span className="font-bold shrink-0" style={{ color: C_TEXT }}>{i + 1}.</span>
                 {rule !== null ? rule : (
                   <span>
-                    Open vragen worden beoordeeld door Buffy:{" "}
-                    <span className="font-semibold" style={{ color: "#E94E5B" }}>niet goed</span> (0pt) /{" "}
-                    <span className="font-semibold text-gres-yellow">deels goed</span> (0,5pt) /{" "}
-                    <span className="font-semibold text-green-600 dark:text-green-400">goed</span> (1pt)
+                    Buffy kijkt je open vragen na:{" "}
+                    <span className="font-semibold" style={{ color: C_TEXT }}>niet goed</span> (0 punten),{" "}
+                    <span className="font-semibold text-amber-700 dark:text-gres-yellow">deels goed</span> (een half punt) of{" "}
+                    <span className="font-semibold text-green-700 dark:text-green-400">goed</span> (1 punt).
                   </span>
                 )}
               </p>
@@ -650,7 +661,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           <div className="flex gap-3">
             <Button onClick={startTest} disabled={pool.length === 0}
               className="flex-1 text-white font-semibold hover:opacity-90 transition-opacity"
-              style={{ background: C, border: "none" }}>
+              style={{ background: C_FILL, border: "none" }}>
               🚀 Start toets ({questionCount} vragen)
             </Button>
             <Button onClick={onClose} variant="outline" className="text-muted-foreground">
@@ -671,19 +682,19 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     const timerAlmost = timeLeft > 0 && timeLeft <= 30;
 
     return (
-      <div className="mt-6 animate-fade-in">
-        <div className="rounded-2xl border-2 p-5"
-          style={{ borderColor: `${C}30`, background: `linear-gradient(135deg, ${C}06 0%, ${C}02 100%)` }}>
+      <div>
+        <div ref={cardRef} tabIndex={-1} className={CARD_CLASS} style={CARD_STYLE}>
 
           {/* Top bar: timer + progress counter */}
           <div className="mb-3 flex items-center gap-3">
             <div className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold tabular-nums shrink-0 transition-colors",
-                timerAlmost ? "bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 animate-pulse"
-                  : timerUrgent ? "bg-orange-100 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400"
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-base font-bold tabular-nums shrink-0 transition-colors",
+                timerAlmost ? "bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400"
+                  : timerUrgent ? "bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400"
                     : "")}
-              style={!timerAlmost && !timerUrgent ? { background: `${C}18`, color: C } : {}}>
-              <span>⏱</span>
+              style={!timerAlmost && !timerUrgent ? { background: `${C}18`, color: C_TEXT } : {}}>
+              <span aria-hidden="true">⏱</span>
+              <span className="sr-only">Tijd over:</span>
               <span>{formatTime(timeLeft)}</span>
             </div>
             <div className="flex flex-1 items-center gap-2">
@@ -691,14 +702,18 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                 <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
                   style={{ width: `${pct * 100}%`, background: C }} />
               </div>
-              <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
-                {currentIdx + 1}/{testQuestions.length}
+              <span className="text-sm font-semibold text-muted-foreground whitespace-nowrap">
+                Vraag {currentIdx + 1} van {testQuestions.length}
               </span>
             </div>
           </div>
 
-          {/* ✅ FIX 5: progress dots — one per question */}
-          <div className="mb-4 flex flex-wrap gap-1">
+          <p role="status" className="mb-3 text-sm font-semibold text-gres-red empty:hidden">
+            {timerAlmost ? "Bijna tijd! Rond je antwoord af." : null}
+          </p>
+
+          {/* progress dots — one per question */}
+          <div aria-hidden="true" className="mb-4 flex flex-wrap gap-1.5 px-0.5">
             {testQuestions.map((tq, i) => {
               const a           = answers.find(ans => ans.questionId === tq.id);
               const isCurrent   = i === currentIdx;
@@ -721,29 +736,29 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           </div>
 
           {/* Question card */}
-          <div className="rounded-2xl border bg-card p-5">
+          <div className="rounded-2xl border bg-card p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <span className={cn("text-xs font-bold", DIFF_LABELS[q.difficulty]?.color)}>
                 {"★".repeat(q.difficulty)} {DIFF_LABELS[q.difficulty]?.label}
               </span>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
-                {q.type === "multiple-choice" ? "Meerkeuze" : q.type === "open" ? "Open" : "Invul"}
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                {q.type === "multiple-choice" ? "Meerkeuze" : q.type === "open" ? "Open vraag" : "Invulvraag"}
               </span>
             </div>
 
-            <p className="mb-4 text-[15px] font-medium leading-relaxed">{q.question}</p>
+            <p id="toetsvraag" className="mb-4 text-base font-medium leading-relaxed">{q.question}</p>
 
             <div className="space-y-3">
               {q.type === "multiple-choice" && q.shuffledOptions && (
-                <RadioGroup value={currentAnswer} onValueChange={setCurrentAnswer}>
+                <RadioGroup aria-labelledby="toetsvraag" value={currentAnswer} onValueChange={setCurrentAnswer}>
                   {q.shuffledOptions.map((option, i) => (
                     <label key={i}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-all",
+                        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-base transition-all",
                         currentAnswer === option ? "text-white" : "bg-card hover:opacity-80"
                       )}
                       style={currentAnswer === option
-                        ? { background: C, borderColor: C }
+                        ? { background: C_FILL, borderColor: C_FILL }
                         : { borderColor: `${C}20` }}>
                       <RadioGroupItem value={option} />
                       {option}
@@ -754,53 +769,53 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
 
               {q.type === "fill-in" && (
                 <Input value={currentAnswer} onChange={e => setCurrentAnswer(e.target.value)}
-                  onKeyDown={handleKeyDown} placeholder="Typ je antwoord..." className="text-sm" autoFocus />
+                  onKeyDown={handleKeyDown} placeholder="Typ je antwoord..." aria-labelledby="toetsvraag" autoComplete="off" />
               )}
 
               {q.type === "open" && (
                 <Textarea value={currentAnswer} onChange={e => setCurrentAnswer(e.target.value)}
-                  placeholder="Schrijf je antwoord..." className="min-h-[100px] text-sm" autoFocus />
+                  placeholder="Schrijf je antwoord..." aria-labelledby="toetsvraag" maxLength={MAX_ANSWER_LENGTH} className="min-h-24" />
               )}
 
               {/* Action row */}
-              <div className="flex items-center gap-3 pt-1 flex-wrap">
-                {/* ✅ FIX 4: back button */}
+              <div className="flex items-center gap-2 pt-1 flex-wrap">
+                {/* back button */}
                 {currentIdx > 0 && (
                   <button onClick={handleGoBack}
-                    className="rounded-lg px-2 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                    className="min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:text-foreground transition-colors">
                     ← Terug
                   </button>
                 )}
 
                 <Button onClick={submitAnswer} disabled={!currentAnswer.trim()}
                   className="text-white hover:opacity-90 transition-opacity"
-                  style={{ background: C, border: "none" }}>
+                  style={{ background: C_FILL, border: "none" }}>
                   {currentIdx + 1 < testQuestions.length ? "Volgende →" : "Afronden ✓"}
                 </Button>
 
                 <button onClick={handleSkip}
-                  className="rounded-lg px-2 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                  className="min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:text-foreground transition-colors">
                   Overslaan
                 </button>
 
-                {/* ✅ FIX 2: stop with inline confirmation */}
+                {/* stop with inline confirmation */}
                 <div className="ml-auto flex items-center gap-2">
                   {!stopConfirm ? (
                     <button onClick={() => setStopConfirm(true)}
-                      className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:opacity-70"
-                      style={{ color: C }}>
+                      className="min-h-11 rounded-lg px-3 text-sm font-medium transition-colors hover:opacity-70"
+                      style={{ color: C_TEXT }}>
                       ■ Stop toets
                     </button>
                   ) : (
                     <>
-                      <span className="text-xs text-muted-foreground">Stoppen?</span>
+                      <span className="text-sm">Echt stoppen?</span>
                       <button onClick={doStopTest}
-                        className="text-xs font-bold rounded-lg px-3 py-2 text-white transition-opacity hover:opacity-80"
-                        style={{ background: C }}>
+                        className="min-h-11 min-w-11 rounded-lg px-3 text-sm font-bold text-white transition-opacity hover:opacity-80"
+                        style={{ background: C_FILL }}>
                         Ja
                       </button>
                       <button onClick={() => setStopConfirm(false)}
-                        className="rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                        className="min-h-11 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                         Nee
                       </button>
                     </>
@@ -818,14 +833,13 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   if (phase === "ai-assess") {
     const pct = assessTotal > 0 ? assessProgress / assessTotal : 0;
     return (
-      <div className="mt-6 animate-fade-in">
-        <div className="rounded-2xl border-2 p-10 text-center"
-          style={{ borderColor: `${C}30`, background: `linear-gradient(135deg, ${C}06 0%, ${C}02 100%)` }}>
+      <div>
+        <div ref={cardRef} tabIndex={-1} className={cn(CARD_CLASS, "py-10 text-center")} style={CARD_STYLE}>
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full text-3xl animate-pulse"
             style={{ background: `${C}18` }}>
             🦬
           </div>
-          <p className="text-base font-bold text-foreground mb-1">Buffy beoordeelt je antwoorden...</p>
+          <p className="text-base font-bold text-foreground mb-1">Buffy kijkt je antwoorden na...</p>
           <p className="text-sm text-muted-foreground mb-6">
             {assessProgress < assessTotal
               ? `Open vraag ${assessProgress + 1} van ${assessTotal}`
@@ -846,21 +860,20 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     const passed = hasGrade && cijfer >= 5.5;
 
     return (
-      <div className="mt-6 animate-fade-in">
-        <div className="rounded-2xl border-2 p-6"
-          style={{ borderColor: `${C}30`, background: `linear-gradient(135deg, ${C}06 0%, ${C}02 100%)` }}>
+      <div>
+        <div ref={cardRef} tabIndex={-1} className={CARD_CLASS} style={CARD_STYLE}>
 
           {/* Big grade */}
           <div className="mb-6 text-center">
-            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Jouw cijfer</p>
-            {/* ✅ FIX 9: 10.0 → "10" */}
+            <p className="mb-1 text-sm font-bold text-muted-foreground">Jouw cijfer</p>
+            {/* 10.0 → "10" */}
             {hasGrade ? (
               <>
                 <p className={cn("text-7xl font-black tabular-nums", cijferColor(cijfer))}>
                   {formatCijfer(cijfer)}
                 </p>
                 <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                  {passed ? "✅ Voldoende!" : "❌ Onvoldoende"}
+                  {passed ? "✅ Voldoende!" : "Nog geen voldoende. Bekijk hieronder wat je nog kunt oefenen 💪"}
                 </p>
               </>
             ) : (
@@ -874,15 +887,15 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
               </>
             )}
             {unassessedCount > 0 && (
-              <p className="mx-auto mt-3 max-w-md rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+              <p className="mx-auto mt-3 max-w-md rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
                 Buffy kon {unassessedCount} open {unassessedCount === 1 ? "vraag" : "vragen"} niet nakijken.
                 {" "}Die {unassessedCount === 1 ? "telt" : "tellen"} niet mee voor je cijfer. Vergelijk je antwoord hieronder zelf met het goede antwoord.
               </p>
             )}
             {stoppedEarly && (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Toets gestopt na {answers.length} van {testQuestions.length} vragen
-                · {formatTime(timeTaken)} gespendeerd
+                · {formatTime(timeTaken)} bezig geweest
               </p>
             )}
           </div>
@@ -902,23 +915,23 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
               <div key={label} className="rounded-xl border bg-card p-3 text-center">
                 <p className="text-lg mb-0.5">{icon}</p>
                 <p className="text-lg font-bold text-foreground">{value}</p>
-                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
+                <p className="text-xs font-medium text-muted-foreground">{label}</p>
               </div>
             ))}
           </div>
 
           {/* Per-level breakdown */}
           <div className="mb-5 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Per niveau</p>
+            <p className="text-sm font-bold text-foreground mb-2">Per niveau</p>
             {diffBreakdown.map(({ diff, total, pts }) => {
               const pct = total > 0 ? pts / total : 0;
               const { label, color } = DIFF_LABELS[diff];
               return (
                 <div key={diff} className="flex items-center gap-3">
-                  <span className={cn("text-xs font-semibold w-36 shrink-0", color)}>
+                  <span className={cn("w-32 shrink-0 text-xs font-semibold sm:w-36", color)}>
                     {"★".repeat(diff)} {label}
                   </span>
-                  <div className="relative flex-1 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                  <div className="relative flex-1 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800">
                     <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
                       style={{
                         width: `${pct * 100}%`,
@@ -926,7 +939,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                       }} />
                   </div>
                   <span className="text-xs font-semibold text-muted-foreground w-16 text-right shrink-0">
-                    {formatPoints(pts)}/{total}pt
+                    {formatPoints(pts)} / {total}
                   </span>
                 </div>
               );
@@ -936,9 +949,9 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           {/* Review wrong/partial */}
           {reviewAnswers.length > 0 && (
             <div className="mb-5">
-              <button onClick={() => setShowReview(!showReview)}
+              <button onClick={() => setShowReview(!showReview)} aria-expanded={showReview}
                 className="flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-all hover:opacity-80"
-                style={{ borderColor: `${C}40`, background: `${C}08`, color: C }}>
+                style={{ borderColor: `${C}40`, background: `${C}08`, color: C_TEXT }}>
                 <span className={cn("text-xs transition-transform", showReview && "rotate-90")}>▶</span>
                 Bekijk {reviewAnswers.length} {reviewAnswers.length === 1 ? "vraag" : "vragen"} om van te leren
               </button>
@@ -950,27 +963,27 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                       style={{ borderColor: `${C}25` }}>
 
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className={cn("text-[10px] font-bold", DIFF_LABELS[q.difficulty]?.color)}>
+                        <span className={cn("text-xs font-bold", DIFF_LABELS[q.difficulty]?.color)}>
                           {"★".repeat(q.difficulty)} {DIFF_LABELS[q.difficulty]?.label}
                         </span>
                         {a?.score === 0.5 && (
-                          <span className="rounded-full bg-amber-100 dark:bg-amber-950/30 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                          <span className="rounded-full bg-amber-100 dark:bg-amber-950/30 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-400">
                             Deels goed (0,5 pt)
                           </span>
                         )}
                         {a?.unassessed && (
-                          <span className="rounded-full bg-amber-100 dark:bg-amber-950/30 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                          <span className="rounded-full bg-amber-100 dark:bg-amber-950/30 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-400">
                             Niet nagekeken
                           </span>
                         )}
                         {a?.score === 0 && !a?.skipped && (
-                          <span className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                            style={{ background: C }}>
+                          <span className="rounded-full px-2 py-0.5 text-xs font-bold text-white"
+                            style={{ background: C_FILL }}>
                             Fout
                           </span>
                         )}
                         {a?.skipped && !a?.unassessed && (
-                          <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                          <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-bold text-muted-foreground">
                             Overgeslagen
                           </span>
                         )}
@@ -981,28 +994,28 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                       {a?.studentAnswer && (
                         <div className="rounded-lg border p-2.5"
                           style={{ background: `${C}07`, borderColor: `${C}20` }}>
-                          <p className="text-[10px] font-bold uppercase text-muted-foreground mb-0.5">Jouw antwoord</p>
-                          <p className="text-sm text-foreground/70 whitespace-pre-wrap">{a.studentAnswer}</p>
+                          <p className="text-xs font-bold text-muted-foreground mb-0.5">Jouw antwoord</p>
+                          <p className="text-sm text-foreground/80 whitespace-pre-wrap">{a.studentAnswer}</p>
                         </div>
                       )}
 
                       {a?.aiFeedback && (
                         <div className="rounded-lg border border-gres-blue/15 bg-gres-blue/5 p-2.5">
-                          <p className="text-[10px] font-bold uppercase text-gres-blue mb-0.5">Buffy zegt</p>
-                          <p className="text-sm text-foreground/70">{a.aiFeedback}</p>
-                          {a.aiTip && <p className="mt-1 text-xs text-muted-foreground italic">💡 {a.aiTip}</p>}
+                          <p className="text-xs font-bold text-gres-blue mb-0.5">Buffy zegt</p>
+                          <p className="text-sm text-foreground/80">{a.aiFeedback}</p>
+                          {a.aiTip && <p className="mt-1 text-sm text-muted-foreground">💡 {a.aiTip}</p>}
                         </div>
                       )}
 
                       <div className="rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-100 dark:border-green-900 p-2.5">
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground mb-0.5">Goed antwoord</p>
+                        <p className="text-xs font-bold text-muted-foreground mb-0.5">Goed antwoord</p>
                         <p className="text-sm text-foreground/80 font-medium">{q.answer}</p>
                       </div>
 
                       {q.explanation && (
                         <div className="rounded-lg bg-gres-yellow/10 border border-gres-yellow/20 p-2.5">
-                          <p className="text-[10px] font-bold uppercase text-gres-blue mb-0.5">Uitleg</p>
-                          <p className="text-sm text-foreground/70 leading-relaxed">{q.explanation}</p>
+                          <p className="text-xs font-bold text-gres-blue mb-0.5">Uitleg</p>
+                          <p className="text-sm text-foreground/80 leading-relaxed">{q.explanation}</p>
                         </div>
                       )}
                     </div>
@@ -1016,7 +1029,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => { setPhase("intro"); setShowReview(false); }}
               className="text-white hover:opacity-90 transition-opacity"
-              style={{ background: C, border: "none" }}>
+              style={{ background: C_FILL, border: "none" }}>
               🔄 Opnieuw
             </Button>
             <Button onClick={onClose} variant="outline" className="text-muted-foreground">

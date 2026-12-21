@@ -1,10 +1,23 @@
 import { ChapterCard } from "@/components/chapter/ChapterCard";
 import { SearchBar } from "@/components/search/SearchBar";
+import { ResumeCard } from "@/components/chapter/ResumeCard";
 import { getChapters } from "@/lib/data";
+import { getChapterQuestions } from "@/lib/questions";
+import type { ParagraphTotal } from "@/lib/progress";
 
 export default async function HomePage() {
   // Eén gecachte query: bevat alles voor SearchBar én ChapterCards (geen transcripts)
   const chapters = await getChapters();
+
+  // Aantal vragen per paragraaf, voor de voortgang. Lukt dat niet, dan valt alleen die weg.
+  const questions = await getChapterQuestions(
+    chapters.flatMap((c) => c.paragraphs.map((p) => p.id))
+  ).catch(() => []);
+  const perParagraph = new Map<string, number>();
+  for (const q of questions) perParagraph.set(q.paragraphId, (perParagraph.get(q.paragraphId) ?? 0) + 1);
+  const totalsFor = (chapter: (typeof chapters)[number]): ParagraphTotal[] =>
+    chapter.paragraphs.map((p) => ({ id: p.id, total: perParagraph.get(p.id) ?? 0 }));
+
   return (
     <>
       {/* Hero section */}
@@ -22,7 +35,7 @@ export default async function HomePage() {
             Jouw ultieme biologie maatje. Wil je video&apos;s kijken, vragen
             oefenen of gewoon even vragen wat je niet snapt? Ik ben er voor je 💪
           </p>
-          <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-gres-yellow/20 px-4 py-1.5 text-sm font-medium text-gres-yellow backdrop-blur">
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-black/40 px-4 py-1.5 text-sm font-medium text-gres-yellow backdrop-blur">
             🎓 Leerjaar 1 &middot; vmbo t - havo
           </div>
         </div>
@@ -31,6 +44,16 @@ export default async function HomePage() {
       {/* Search bar — outside hero to prevent overflow clipping */}
       <div className="relative z-20 mx-auto -mt-6 max-w-7xl px-4 sm:px-6">
         <SearchBar chapters={chapters} />
+        <ResumeCard
+          paragraphs={chapters.flatMap((c) =>
+            c.paragraphs.map((p) => ({
+              id: p.id,
+              total: perParagraph.get(p.id) ?? 0,
+              href: `/hoofdstuk/${c.id}/${p.id}`,
+              title: `${c.order}.${p.order} ${p.title}`,
+            }))
+          )}
+        />
       </div>
 
       {/* Chapter grid */}
@@ -48,7 +71,7 @@ export default async function HomePage() {
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {chapters.map((chapter) => (
-              <ChapterCard key={chapter.id} chapter={chapter} />
+              <ChapterCard key={chapter.id} chapter={chapter} totals={totalsFor(chapter)} />
             ))}
           </div>
         )}
@@ -117,7 +140,7 @@ export default async function HomePage() {
                   href="https://www.youtube.com/channel/UCV-_BhPt2wrBQYzAowlRMCA"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-green-400/40 bg-green-50 dark:bg-green-950/30 dark:border-green-700/50 px-4 py-2 text-xs font-semibold text-green-700 dark:text-green-400 transition-all hover:border-green-500/50 hover:shadow-sm"
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-green-400/40 bg-green-50 dark:bg-green-950/30 dark:border-green-700/50 min-h-11 px-4 py-2 text-sm font-semibold text-green-700 dark:text-green-400 transition-all hover:border-green-500/50 hover:shadow-sm"
                 >
                   ▶️ Joost op YouTube
                 </a>
@@ -125,7 +148,7 @@ export default async function HomePage() {
                   href="https://www.vo-content.nl/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-orange-300/50 bg-orange-50 dark:bg-orange-950/30 dark:border-orange-700/50 px-4 py-2 text-xs font-semibold text-orange-700 dark:text-orange-400 transition-all hover:border-orange-400/60 hover:shadow-sm"
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-orange-300/50 bg-orange-50 dark:bg-orange-950/30 dark:border-orange-700/50 min-h-11 px-4 py-2 text-sm font-semibold text-orange-700 dark:text-orange-400 transition-all hover:border-orange-400/60 hover:shadow-sm"
                 >
                   📚 VO-content
                 </a>
@@ -133,7 +156,7 @@ export default async function HomePage() {
                   href="https://www.linkedin.com/in/mike-baets-7b6464156/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-600 transition-all hover:border-blue-300 hover:shadow-sm"
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-blue-200 bg-blue-50 dark:border-blue-800/60 dark:bg-blue-950/30 min-h-11 px-4 py-2 text-sm font-semibold text-blue-700 dark:text-blue-300 transition-all hover:border-blue-300 hover:shadow-sm"
                 >
                   💼 Mike op LinkedIn
                 </a>
@@ -141,7 +164,7 @@ export default async function HomePage() {
                   href="https://www.grescollege.nl/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border-2 border-gres-yellow/40 bg-gres-yellow/10 px-4 py-2 text-xs font-semibold text-gres-blue transition-all hover:border-gres-yellow/60 hover:shadow-sm"
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-gres-yellow/40 bg-gres-yellow/10 min-h-11 px-4 py-2 text-sm font-semibold text-gres-blue transition-all hover:border-gres-yellow/60 hover:shadow-sm"
                 >
                   🏫 Grescollege
                 </a>
