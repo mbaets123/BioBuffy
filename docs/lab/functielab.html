@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buffy functielab</title><meta name="claude:search" content="Zes speelbare voorbeelden van nieuwe functies voor een biologie-leerapp voor brugklassers: flashcards met herhaling, uitleggen aan een kikker, fouten zoeken, tekeningen benoemen, digibordstemmen en een toetsplan. Je speelt ze uit, kiest wat je wilt en kopieert je keuzes."><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Titan+One&display=swap" rel="stylesheet">
+<style>:root{
+--blauw:oklch(0.35 0.12 260);--op-blauw:#fff;--geel:oklch(0.80 0.16 85);--op-geel:oklch(0.20 0.06 260);
+--bg:oklch(0.98 0.005 260);--kaart:#fff;--creme:oklch(0.97 0.028 88);--creme-rand:oklch(0.91 0.055 88);
+--tekst:oklch(0.20 0.03 260);--tekst2:oklch(0.44 0.03 260);--kop:oklch(0.35 0.12 260);
+--rand:oklch(0.89 0.017 260);--rand-knop:oklch(0.62 0.04 260);--vlak:oklch(0.95 0.012 260);
+--goed:#8AB9AE;--goed-vlak:oklch(0.95 0.025 180);--goed-tekst:oklch(0.38 0.06 180);
+--fout:#E94E5B;--fout-vlak:oklch(0.955 0.025 18);--fout-tekst:oklch(0.47 0.17 20);
+--schaduw:0 1px 2px oklch(0.35 0.12 260 / .06),0 6px 20px oklch(0.35 0.12 260 / .07);
+--r:14px;--rg:25px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--blauw:oklch(0.50 0.12 260);--op-blauw:#fff;--bg:oklch(0.14 0.02 260);--kaart:oklch(0.19 0.022 260);--creme:oklch(0.235 0.025 85);--creme-rand:oklch(0.33 0.04 85);--tekst:oklch(0.92 0.01 260);--tekst2:oklch(0.74 0.02 260);--kop:oklch(0.86 0.06 260);--rand:oklch(0.31 0.022 260);--rand-knop:oklch(0.54 0.03 260);--vlak:oklch(0.245 0.022 260);--goed-vlak:oklch(0.28 0.035 180);--goed-tekst:oklch(0.83 0.07 180);--fout-vlak:oklch(0.27 0.06 18);--fout-tekst:oklch(0.80 0.11 18);--schaduw:none;color-scheme:dark}}
+:root[data-theme="dark"]{--blauw:oklch(0.50 0.12 260);--op-blauw:#fff;--bg:oklch(0.14 0.02 260);--kaart:oklch(0.19 0.022 260);--creme:oklch(0.235 0.025 85);--creme-rand:oklch(0.33 0.04 85);--tekst:oklch(0.92 0.01 260);--tekst2:oklch(0.74 0.02 260);--kop:oklch(0.86 0.06 260);--rand:oklch(0.31 0.022 260);--rand-knop:oklch(0.54 0.03 260);--vlak:oklch(0.245 0.022 260);--goed-vlak:oklch(0.28 0.035 180);--goed-tekst:oklch(0.83 0.07 180);--fout-vlak:oklch(0.27 0.06 18);--fout-tekst:oklch(0.80 0.11 18);--schaduw:none;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--tekst);font:400 17px/1.5 Kanit,system-ui,sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3{font-family:"Titan One",Kanit,sans-serif;font-weight:400;color:var(--kop);line-height:1.12;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--kop);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--geel);outline-offset:2px;box-shadow:0 0 0 2px var(--blauw)}
+[tabindex="-1"]:focus{outline:none;box-shadow:none}
+.breed{max-width:1180px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.balk{position:sticky;top:0;z-index:20;background:var(--kaart);border-bottom:1px solid var(--rand)}
+.balk .breed{display:flex;align-items:center;gap:12px;min-height:64px}
+.balk img{width:42px;height:42px;border-radius:50%;border:2px solid var(--geel);display:block}
+.balk b{font:400 1.12rem/1.1 "Titan One",Kanit,sans-serif;color:var(--kop)}
+.balk .rechts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.ico{width:44px;height:44px;border-radius:14px;border:0;background:var(--vlak);display:grid;place-items:center;cursor:pointer}
+.ico svg{width:20px;height:20px}
+
+.top{background:oklch(0.35 0.12 260);color:#fff;padding:44px 0 92px}
+.top h1{color:#fff;font-size:clamp(2.1rem,6vw,3.5rem)}
+.top p{max-width:60ch;margin-top:14px;color:oklch(0.93 0.02 260);font-size:1.08rem}
+.index{margin-top:-60px;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rand);border:1px solid var(--rand);border-radius:var(--rg);overflow:hidden;box-shadow:var(--schaduw)}
+.index a{background:var(--kaart);padding:16px 20px 18px;text-decoration:none;color:var(--tekst);display:block;min-height:92px}
+.index a:hover{background:var(--creme)}
+.index a:focus-visible{outline-offset:-4px}
+.index b{display:block;font:400 1.1rem/1.2 "Titan One",Kanit,sans-serif;color:var(--kop);margin-bottom:3px}
+.index span{font-size:.95rem;color:var(--tekst2);line-height:1.35;display:block}
+.index .ster{display:inline-block;margin-top:6px;font-weight:500;color:var(--goed-tekst);font-size:.9rem}
+@media(max-width:820px){.index{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.index{grid-template-columns:1fr}.index a{min-height:0;padding:12px 18px}}
+
+.advies{margin:40px 0 0;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start}
+.advies img{width:72px;height:72px;border-radius:50%;border:3px solid var(--geel)}
+.advies h2{font-size:1.35rem;margin-bottom:8px}
+.advies li{margin-top:8px;max-width:72ch}
+@media(max-width:520px){.advies{grid-template-columns:1fr}.advies img{width:56px;height:56px}}
+
+.functie{padding-top:64px}
+.functie>header{margin-bottom:18px;max-width:70ch}
+.functie h2{font-size:clamp(1.6rem,4vw,2.2rem)}
+.functie h2::after{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--geel);margin-top:10px}
+.functie>header p{margin-top:12px;color:var(--tekst2)}
+.twee{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:900px){.twee{grid-template-columns:minmax(0,1fr);gap:24px}}
+
+.paneel{background:var(--kaart);border:1px solid var(--rand);border-radius:var(--rg);box-shadow:var(--schaduw);overflow:clip}
+.paneelkop{background:var(--creme);border-bottom:1px solid var(--creme-rand);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.paneelkop>span{font-weight:600;color:var(--kop);padding:0 6px}
+.keus{display:flex;gap:4px;background:var(--kaart);border:1px solid var(--creme-rand);border-radius:999px;padding:3px}
+.keus button{border:0;background:none;border-radius:999px;min-height:44px;padding:4px 16px;cursor:pointer;font-weight:500;color:var(--tekst2);line-height:1.15}
+.keus button[aria-pressed=true]{background:var(--blauw);color:var(--op-blauw)}
+@media(max-width:480px){.paneelkop .keus{width:100%}.paneelkop .keus button{flex:1;padding:4px 8px;font-size:.95rem}}
+.spel{padding:20px;min-height:380px;display:flex;flex-direction:column;gap:16px}
+@media(max-width:480px){.spel{padding:16px 14px}}
+.nep{font-size:.88rem;color:var(--tekst2);border-top:1px dashed var(--rand);padding-top:10px;margin-top:auto}
+
+.knop{border:0;border-radius:var(--r);background:var(--blauw);color:var(--op-blauw);font-weight:600;min-height:48px;padding:10px 20px;cursor:pointer;line-height:1.2}
+.knop:hover{filter:brightness(1.12)}
+.knop.licht{background:var(--kaart);color:var(--kop);box-shadow:inset 0 0 0 1.5px var(--rand-knop)}
+.knop.licht:hover{background:var(--vlak);filter:none}
+.knop.licht:focus-visible{box-shadow:inset 0 0 0 1.5px var(--rand-knop)}
+.knop.plat{background:none;color:var(--kop);font-weight:500;padding:10px 8px;text-decoration:underline;text-underline-offset:3px}
+.knop[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+@media(prefers-reduced-motion:no-preference){.knop,.optie{transition:transform .12s ease-out,background .15s}.knop:active:not([disabled]),.optie:active:not([disabled]){transform:scale(.975)}}
+.rij{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.groei{flex:1}p.groei{flex:1 1 12em}
+.veld{width:100%;border:1.5px solid var(--rand-knop);border-radius:var(--r);background:var(--kaart);padding:11px 14px;min-height:48px}
+textarea.veld{resize:vertical;min-height:84px}
+.vraag{font-size:1.2rem;font-weight:500;line-height:1.35;text-wrap:pretty}
+.stil{color:var(--tekst2)}
+.tel{font-size:.95rem;color:var(--tekst2);font-weight:500;font-variant-numeric:tabular-nums}
+.opties{display:grid;gap:9px}
+.optie{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:50px;padding:10px 15px;border-radius:var(--r);border:1.5px solid var(--rand-knop);background:var(--kaart);cursor:pointer;line-height:1.35}
+.optie:hover:not([disabled]){background:var(--vlak);border-color:var(--blauw)}
+.optie[disabled]{cursor:default}
+.optie.goed{border-color:var(--goed);background:var(--goed-vlak);box-shadow:inset 0 0 0 1px var(--goed)}
+.optie.fout{border-color:var(--fout);background:var(--fout-vlak);box-shadow:inset 0 0 0 1px var(--fout)}
+.optie .merk{margin-left:auto;font-weight:700;flex:none}
+.goed .merk{color:var(--goed-tekst)}.fout .merk{color:var(--fout-tekst)}
+.terug{border-radius:var(--r);padding:13px 16px;background:var(--vlak)}
+.terug b{font-weight:600}
+.terug.goed{background:var(--goed-vlak)}.terug.goed>b:first-child{color:var(--goed-tekst)}
+.terug.fout{background:var(--fout-vlak)}.terug.fout>b:first-child{color:var(--fout-tekst)}
+.eind{display:grid;justify-items:center;text-align:center;gap:12px;padding:18px 0;margin:auto 0}
+.eind img,.eind .kik{width:112px;height:112px}
+.eind img{border-radius:50%;border:4px solid var(--geel)}
+.eind h3{font-size:1.6rem}
+.eind p{max-width:46ch}
+@media(prefers-reduced-motion:no-preference){
+.eind img,.eind .kik{animation:plop .5s cubic-bezier(.2,.9,.3,1)}
+@keyframes plop{from{transform:scale(.6) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.in{animation:in .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kaartje.om{animation:om .32s ease-out}
+@keyframes om{from{transform:perspective(900px) rotateX(-80deg);opacity:.3}to{transform:none;opacity:1}}}
+
+/* Mikes kaart */
+.info>div+div{margin-top:14px}
+.info dt{font-weight:600;color:var(--kop)}
+.info dd{color:var(--tekst)}
+.info small{font-size:.92rem;color:var(--tekst2);display:block;margin-top:3px}
+.wil{margin-top:22px;padding-top:18px;border-top:1px solid var(--rand);display:grid;gap:10px}
+.wil .knop{width:100%}
+.wil .knop[aria-pressed=true]{background:var(--goed);color:oklch(0.20 0.04 180)}
+.wil fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}
+[hidden]{display:none!important}
+.wil label{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.wil input{width:20px;height:20px;accent-color:var(--blauw)}
+
+/* kaartenbak */
+.bakken{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bak{border-radius:10px;background:var(--vlak);padding:8px 6px;text-align:center;font-size:.88rem;line-height:1.2;color:var(--tekst2)}
+.bak b{display:block;font:400 1.45rem/1.1 "Titan One",Kanit,sans-serif;color:var(--kop)}
+.bak.vol{background:var(--goed-vlak)}
+.bak.raak{box-shadow:inset 0 0 0 2px var(--geel)}
+.kaartje{border:1.5px solid var(--rand);border-radius:20px;background:linear-gradient(var(--creme),var(--creme)) top/100% 10px no-repeat,var(--kaart);min-height:190px;padding:28px 20px 22px;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;box-shadow:var(--schaduw)}
+.kaartje .groot-woord{font:400 clamp(1.5rem,6vw,2.1rem)/1.15 "Titan One",Kanit,sans-serif;color:var(--kop);overflow-wrap:anywhere}
+.kaartje .def{font-size:1.2rem;line-height:1.35;max-width:32ch}
+
+/* Kevin */
+.chat{display:grid;gap:10px;max-height:400px;overflow-y:auto;padding:4px;overscroll-behavior:contain}
+.bub{max-width:min(85%,46ch);padding:10px 14px;border-radius:18px;line-height:1.4;overflow-wrap:anywhere}
+.bub.k{background:var(--goed-vlak);border-bottom-left-radius:5px}
+.bub.ik{background:var(--blauw);color:var(--op-blauw);justify-self:end;border-bottom-right-radius:5px}
+.bub.b{background:var(--creme);border:1px solid var(--creme-rand);border-bottom-left-radius:5px}
+.bub i{display:block;font-style:normal;font-weight:600;font-size:.88rem;color:var(--kop)}
+.kevrij{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.kik{width:84px;height:84px;display:block}
+.stukken{display:grid;gap:4px}
+.stukken li{display:flex;gap:8px;align-items:center;font-size:.98rem;color:var(--tekst2)}
+.stukken li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--rand-knop);flex:none}
+.stukken li.ja{color:var(--goed-tekst);font-weight:500}
+.stukken li.ja::before{content:"✓";background:var(--goed);border-color:var(--goed);color:oklch(0.2 0.04 180);font-size:12px;line-height:14px;text-align:center;font-weight:700}
+.verbod{display:flex;flex-wrap:wrap;gap:8px}
+.verbod li{border-radius:999px;padding:4px 14px;background:var(--fout-vlak);color:var(--fout-tekst);font-weight:500;text-decoration:line-through;text-decoration-thickness:2px}
+
+/* toetsblad */
+.blad{border-radius:6px;border:1px solid var(--rand);background:repeating-linear-gradient(transparent 0 31px,var(--rand) 31px 32px) 0 13px,var(--kaart);padding:16px 16px 18px 46px;position:relative;line-height:32px}
+.blad::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:1.5px;background:var(--fout);opacity:.5}
+.blad .antw{font-style:italic;font-size:1.15rem;color:var(--kop)}
+.blad .stempel{position:absolute;right:14px;top:8px;font:400 2rem/1 "Titan One";transform:rotate(-8deg)}
+.zin{border-style:dashed}
+
+/* tekening */
+.teken{position:relative;width:100%;max-width:520px;margin:0 auto;border-radius:18px;background:#F4F7FB;overflow:hidden}
+.teken>svg{display:block;width:100%;height:auto}
+.teken .deel{transition:opacity .15s}
+.teken svg [data-d]{cursor:pointer}
+.teken.zoek svg .aan{filter:drop-shadow(0 0 5px #12306b)}
+.nr{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.nr span{width:32px;height:32px;border-radius:50%;background:#fff;border:2.5px solid #1C3A78;color:#1C3A78;font-weight:700;display:grid;place-items:center;font-size:1rem;line-height:1}
+.nr.nu span{background:#1C3A78;color:#fff;box-shadow:0 0 0 4px oklch(0.80 0.16 85)}
+.nr.af span{background:#8AB9AE;border-color:#3E6F64;color:#12312b}
+.nr.mis span{background:#E94E5B;border-color:#8f1d28;color:#fff}
+.nr:focus-visible{border-radius:50%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--rand-knop);background:var(--kaart);font-weight:500;cursor:pointer}
+.chip:hover{background:var(--vlak)}
+.lijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 16px;font-size:1rem}
+.lijst b{color:var(--kop)}
+
+/* digibord */
+.groot{position:fixed;inset:0;z-index:50;border-radius:0;border:0;overflow:auto;display:flex;flex-direction:column}
+.groot .spel{flex:1;font-size:clamp(1.05rem,1.9vw,1.75rem);padding:clamp(16px,3vw,48px);gap:clamp(14px,2vw,28px)}
+.groot .vraag{font-size:clamp(1.4rem,3.2vw,3rem)}
+.groot .spel .tel,.groot .stap{font-size:clamp(1rem,1.4vw,1.4rem)}
+.stappen{display:flex;gap:6px;flex-wrap:wrap}
+.stap{padding:4px 12px;border-radius:999px;background:var(--vlak);color:var(--tekst2);font-size:.92rem;font-weight:500}
+.stap.nu{background:var(--geel);color:var(--op-geel)}
+.stem{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px 12px;align-items:center;border:1.5px solid var(--rand);border-radius:var(--r);padding:9px 12px;position:relative}
+.stem.goed{border-color:var(--goed);background:var(--goed-vlak)}
+.letter{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:400 1.35rem/1 "Titan One",Kanit;background:var(--blauw);color:var(--op-blauw)}
+.teller{display:flex;align-items:center;gap:4px}
+.teller button{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--rand-knop);background:var(--kaart);font-size:1.4rem;line-height:1;cursor:pointer}
+.teller output{min-width:2.2ch;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.stem.tel{}.stem:has(.teller){grid-template-columns:44px minmax(0,1fr)}.stem .teller{grid-column:2}}
+.balken{grid-column:1/-1;display:grid;gap:5px}
+.bl{display:grid;grid-template-columns:5.2em 1fr 3em;gap:8px;align-items:center;font-size:.88em;color:var(--tekst2)}
+.bl i{display:block;height:12px;border-radius:6px;background:var(--vlak);overflow:hidden}
+.bl i::before{content:"";display:block;height:100%;width:var(--w);background:var(--rand-knop);border-radius:6px}
+.bl.twee-de i::before{background:var(--blauw)}
+.bl b{font-variant-numeric:tabular-nums;text-align:right;color:var(--tekst)}
+.klok{font:400 clamp(2.6rem,9vw,5rem)/1 "Titan One",Kanit;color:var(--kop);font-variant-numeric:tabular-nums}
+
+/* toetsplan */
+.vg{display:grid;gap:7px}
+.vg li{display:grid;grid-template-columns:minmax(0,11.5em) 1fr 3.2em;gap:10px;align-items:center;font-size:.98rem;line-height:1.25}
+.vg i{height:12px;border-radius:6px;background:var(--vlak);overflow:hidden;display:block;box-shadow:inset 0 0 0 1px var(--rand)}
+.vg i::before{content:"";display:block;height:100%;width:var(--w);background:var(--blauw);border-radius:6px}
+.vg li.zwak i::before{background:var(--fout)}.vg li.sterk i::before{background:var(--goed)}
+.vg b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){.vg i::before,.bl i::before{transition:width .5s cubic-bezier(.2,.8,.3,1)}}
+@media(max-width:480px){.vg li{grid-template-columns:minmax(0,8.4em) 1fr 2.8em;gap:8px;font-size:.93rem}}
+.dagen{display:grid;gap:0;border-top:1px solid var(--rand)}
+.dagen li{display:grid;grid-template-columns:7.2em 1fr;gap:10px;padding:9px 6px;border-bottom:1px solid var(--rand);line-height:1.35}
+.dagen li.nu{background:var(--creme);font-weight:500}
+.dagen li.af{color:var(--tekst2)}
+.dagen li.toets{font-weight:600;color:var(--kop)}
+
+/* einde */
+.slot{margin-top:72px;padding:48px 0 72px;background:var(--creme);border-top:1px solid var(--creme-rand)}
+.slot h2{font-size:1.8rem;margin-bottom:14px}
+.slot h2:not(:first-child){margin-top:48px}
+.slot textarea{background:var(--kaart)}
+.slotgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+@media(max-width:820px){.slotgrid{grid-template-columns:minmax(0,1fr)}}
+.slotgrid label{font-weight:600;color:var(--kop);display:block;margin-bottom:6px}
+#uit{min-height:400px;white-space:pre-wrap}
+.weg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 36px}
+@media(max-width:820px){.weg{grid-template-columns:minmax(0,1fr)}}
+.weg b{font-weight:600;color:var(--kop)}
+</style></head><body>
+<header class="balk"><div class="breed"><img src="data:image/webp;base64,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" alt="" width="42" height="42"><b>Buffy functielab</b><div class="rechts"><button type="button" class="ico" id="thema" aria-label="Naar donker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button></div></div></header>
+<main>
+<div class="top"><div class="breed"><h1>Zes ideeën om mee te spelen</h1><p>Mike, dit zijn voorbeelden, er is nog niks in de app veranderd. Speel ze even uit, liefst ook op je telefoon, en klik op ‘Dit wil ik’ bij wat je erin wilt hebben. Onderaan kopieer je je keuzes in één keer.</p></div></div>
+<div class="breed"><nav class="index" id="index" aria-label="De zes functies"></nav>
+<div class="advies"><img src="data:image/webp;base64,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" alt="" width="72" height="72"><div><h2>Mijn top 2</h2><ol><li><b>1. Kaartenbak, aanpak B.</b> Kleine klus, kost niks aan AI, en volgens mij heeft hij van deze zes het sterkste onderzoek achter zich. Hij gebruikt begrippen die al in je database staan.</li><li><b>2. Leg het Kevin uit, aanpak A.</b> Kevin komt uit jouw eigen verhaal, dus dit is echt van Buffy. Leerlingen moeten zelf een uitleg opbouwen, en dat vraagt de app nu alleen bij de open vragen.</li></ol></div></div></div>
+<div id="functies"></div>
+<section class="slot"><div class="breed"><h2>Jouw keuzes</h2>
+<div class="slotgrid"><div><label for="noot">Opmerking (mag leeg)</label><textarea class="veld" id="noot" rows="6" maxlength="2000" placeholder="Bijvoorbeeld: eerst alleen voor hoofdstuk 2"></textarea></div>
+<div><label for="uit">Dit plak je in Claude</label><textarea class="veld" id="uit" readonly></textarea></div></div>
+<div class="rij" style="margin-top:16px"><button type="button" class="knop" id="kopieer">Kopieer keuzes</button><button type="button" class="knop plat" id="wis">Wis alles</button><span id="meld" role="status"></span></div>
+<h2>Wat ik heb laten vallen</h2><ul class="weg" id="weg"></ul></div></section>
+</main>
+<script>"use strict";
+const D={"sets":{"2.3 Cellen":[{"term":"Cellen","def":"Bouwstenen van organismen"},{"term":"Celplasma","def":"Dikke vloeistof die bestaat uit water met opgeloste stoffen"},{"term":"Celmembraan","def":"Een dun vliesje om het celplasma"},{"term":"Celkern","def":"Deel van een cel dat alles regelt wat er in de cel gebeurt"},{"term":"Vacuole","def":"Blaasje in plantaardige cellen dat gevuld is met vocht"},{"term":"Bladgroenkorrels","def":"Kleine groene korrels in een plantaardige cel waarin fotosynthese plaatsvindt"},{"term":"Celwand","def":"Stevig laagje om een plantaardige cel"}],"4.4 Spieren":[{"term":"Spierstelsel","def":"Alle skeletspieren in het lichaam"},{"term":"Pezen","def":"Weefsels die spieren met botten verbinden"},{"term":"Aanhechtingsplaats","def":"De plaats waar een pees aan een bot vastzit"},{"term":"Armbuigspier","def":"Spier die nodig is om de onderarm te buigen"},{"term":"Armstrekspier","def":"Spier die nodig is om de onderarm te strekken"},{"term":"Antagonistisch paar","def":"Spieren die een tegengestelde werking hebben"}]},"toets":[{"question":"Welk celonderdeel regelt wat de cel doet?","options":["Celwand","Celkern","Celmembraan","Bladgroenkorrel"],"answer":"Celkern","buffy":"Celwand","uitleg":"De celkern regelt alles wat er in de cel gebeurt. De celwand geeft alleen stevigheid."},{"question":"Wat is bestuiving?","options":["Het versmelten van eicel en zaadcel","Het overbrengen van stuifmeel naar de stempel van een bloem","Het rijpen van de vrucht","Het openen van de bloemknop"],"answer":"Het overbrengen van stuifmeel naar de stempel van een bloem","buffy":"Het overbrengen van stuifmeel naar de stempel van een bloem","uitleg":"Stuifmeel op de stempel is bestuiving. Bevruchting komt pas daarna."},{"question":"Welk onderdeel van het oog zorgt voor scherpstelling op dichtbij en veraf?","options":["Hoornvlies","Lens","Netvlies","Iris"],"answer":"Lens","buffy":"Netvlies","uitleg":"De lens wordt boller of platter en stelt zo scherp. Op het netvlies komt het beeld terecht."},{"question":"Je bekijkt een cel onder de microscoop en ziet een celwand en bladgroenkorrels. Is dit een dierlijke of plantaardige cel?","options":["Dierlijke cel, want hij heeft een celwand","Plantaardige cel, want hij heeft een celwand en bladgroenkorrels","Dierlijke cel, want hij heeft bladgroenkorrels","Kan niet worden bepaald"],"answer":"Plantaardige cel, want hij heeft een celwand en bladgroenkorrels","buffy":"Plantaardige cel, want hij heeft een celwand en bladgroenkorrels","uitleg":"Een dierlijke cel heeft geen celwand en geen bladgroenkorrels."},{"question":"Een rode bloedcel heeft geen celkern. Wat is een gevolg hiervan?","options":["Hij kan geen zuurstof vervoeren","Hij kan zich niet meer delen","Hij heeft geen celmembraan nodig","Hij voert fotosynthese uit"],"answer":"Hij kan zich niet meer delen","buffy":"Hij kan geen zuurstof vervoeren","uitleg":"Zuurstof vervoeren kan hij juist prima. Maar zonder celkern kan een cel zich niet delen."}],"bord":[{"question":"Een koe eet gras. Malika eet een stuk vlees van de koe. Waar komt de energie in dat vlees uiteindelijk vandaan?","options":["Het gras","De koe","De zon, via fotosynthese in het gras","Koolstofdioxide in de lucht"],"answer":"De zon, via fotosynthese in het gras","uitleg":"Het gras haalt energie uit zonlicht, de koe eet het gras en Malika eet de koe. Alle energie begon dus bij de zon.","klas":[[9,6,11,2],[4,2,22,0]]},{"question":"Hoe werken spieren?","options":["Ze kunnen zowel trekken als duwen","Ze kunnen alleen samentrekken (verkorten)","Ze kunnen alleen verlengen","Ze bewegen zelfstandig zonder zenuwsignalen"],"answer":"Ze kunnen alleen samentrekken (verkorten)","uitleg":"Spieren kunnen alleen trekken. Terugduwen lukt niet, daarom werken ze in paren.","klas":[[15,10,1,2],[6,21,0,1]]},{"question":"Een rode bloedcel heeft geen celkern. Wat is een gevolg hiervan?","options":["Hij kan geen zuurstof vervoeren","Hij kan zich niet meer delen","Hij heeft geen celmembraan nodig","Hij voert fotosynthese uit"],"answer":"Hij kan zich niet meer delen","uitleg":"Voor celdeling is de celkern nodig. Rode bloedcellen worden daarom steeds nieuw gemaakt in je beenmerg.","klas":[[12,12,3,1],[5,22,1,0]]}],"plan":[{"id":"2-1","naam":"Organen van mensen","vragen":[{"v":"Welk orgaan pompt bloed door het lichaam?","g":"Hart","o":["Long","Lever","Hart","Nier"]},{"v":"Welk begrip hoort hierbij: ‘Deel van een organisme dat een bepaalde taak uitvoert’?","g":"Orgaan","o":["Orgaan","Dochtercellen","Orgaanstelsel","Chromosomen"]},{"v":"De lever ligt in de buikholte. Tot welk orgaanstelsel behoort de lever?","g":"Spijsverteringsstelsel","o":["Bloedsomloopstelsel","Spijsverteringsstelsel","Uitscheidingsstelsel","Zenuwstelsel"]},{"v":"Welk begrip hoort hierbij: ‘Een groep organen die samen een taak uitvoeren’?","g":"Orgaanstelsel","o":["Reservestoffen","Orgaan","Celplasma","Orgaanstelsel"]}]},{"id":"2-2","naam":"Organen van planten","vragen":[{"v":"Welke functie heeft de wortel van een plant?","g":"Water en mineralen opnemen uit de bodem","o":["Fotosynthese uitvoeren","Water en mineralen opnemen uit de bodem","Stuifmeel produceren","Zaden vormen"]},{"v":"Welk begrip hoort hierbij: ‘Dunne uitstulpingen aan de uiteinden van wortels’?","g":"Wortelharen","o":["Voedingsstoffen","Vaatbundel","Wortelharen","Reservestoffen"]},{"v":"Waterlelies hebben wortels in de bodem en bladeren op het wateroppervlak. De stengels zijn slap. Waarom hebben waterlelies geen stevige stengels nodig?","g":"Het water ondersteunt de stengels","o":["Ze groeien in de zon","Het water ondersteunt de stengels","Ze hebben geen fotosynthese nodig","Hun wortels zijn erg sterk"]},{"v":"Welk begrip hoort hierbij: ‘Alle wortels van een plant’?","g":"Wortelstelsel","o":["Reservestoffen","Nerven","Wortelharen","Wortelstelsel"]},{"v":"Welk begrip hoort hierbij: ‘Stoffen die nodig zijn om te leven en te groeien’?","g":"Voedingsstoffen","o":["Wortelstelsel","Reservestoffen","Vaatbundel","Voedingsstoffen"]},{"v":"Welk begrip hoort hierbij: ‘Stoffen die een organisme niet meteen nodig heeft en opslaat voor later gebruik’?","g":"Reservestoffen","o":["Voedingsstoffen","Vaten","Nerven","Reservestoffen"]},{"v":"Welk begrip hoort hierbij: ‘Deel van de plant tussen de wortels en de bladeren’?","g":"Stengel","o":["Vaatbundel","Reservestoffen","Voedingsstoffen","Stengel"]},{"v":"Welk begrip hoort hierbij: ‘Structuren in een blad die zorgen voor stevigheid en transport van water en andere stoffen’?","g":"Nerven","o":["Wortelstelsel","Voedingsstoffen","Wortelharen","Nerven"]},{"v":"Welk begrip hoort hierbij: ‘Lange dunne buisjes in de stengels van planten die water en voedingsstoffen vervoeren’?","g":"Vaten","o":["Vaten","Reservestoffen","Vaatbundel","Wortelstelsel"]},{"v":"Welk begrip hoort hierbij: ‘Groep vaten die bij elkaar in een plant liggen’?","g":"Vaatbundel","o":["Voedingsstoffen","Wortelstelsel","Vatenstelsel","Vaatbundel"]},{"v":"Welk begrip hoort hierbij: ‘Alle vaten van een plant’?","g":"Vatenstelsel","o":["Reservestoffen","Nerven","Stengel","Vatenstelsel"]}]},{"id":"2-3","naam":"Cellen","vragen":[{"v":"Welk celonderdeel regelt wat de cel doet?","g":"Celkern","o":["Celwand","Celkern","Celmembraan","Bladgroenkorrel"]},{"v":"Welk begrip hoort hierbij: ‘Bouwstenen van organismen’?","g":"Cellen","o":["Celmembraan","Celplasma","Bladgroenkorrels","Cellen"]},{"v":"Je bekijkt een cel onder de microscoop en ziet een celwand en bladgroenkorrels. Is dit een dierlijke of plantaardige cel?","g":"Plantaardige cel, want hij heeft een celwand en bladgroenkorrels","o":["Dierlijke cel, want hij heeft een celwand","Plantaardige cel, want hij heeft een celwand en bladgroenkorrels","Dierlijke cel, want hij heeft bladgroenkorrels","Kan niet worden bepaald"]},{"v":"Welk begrip hoort hierbij: ‘Dikke vloeistof die bestaat uit water met opgeloste stoffen’?","g":"Celplasma","o":["Celwand","Celplasma","Bladgroenkorrels","Celkern"]},{"v":"Welk begrip hoort hierbij: ‘Een dun vliesje om het celplasma’?","g":"Celmembraan","o":["Celmembraan","Vacuole","Celplasma","Cellen"]},{"v":"Welk begrip hoort hierbij: ‘Deel van een cel dat alles regelt wat er in de cel gebeurt’?","g":"Celkern","o":["Cellen","Celkern","Celplasma","Bladgroenkorrels"]},{"v":"Welk begrip hoort hierbij: ‘Blaasje in plantaardige cellen dat gevuld is met vocht’?","g":"Vacuole","o":["Vacuole","Bladgroenkorrels","Celkern","Celwand"]},{"v":"Welk begrip hoort hierbij: ‘Kleine groene korrels in een plantaardige cel waarin fotosynthese plaatsvindt’?","g":"Bladgroenkorrels","o":["Bladgroenkorrels","Cellen","Celplasma","Vacuole"]},{"v":"Welk begrip hoort hierbij: ‘Stevig laagje om een plantaardige cel’?","g":"Celwand","o":["Celmembraan","Celwand","Celplasma","Bladgroenkorrels"]}]},{"id":"2-4","naam":"De celkern","vragen":[{"v":"Hoeveel chromosomen heeft een normale menselijke lichaamscel?","g":"46","o":["23","46","48","92"]},{"v":"Welk begrip hoort hierbij: ‘Dunne draden bestaande uit DNA die alles regelen wat er in de cel gebeurt’?","g":"Chromosomen","o":["Chromosomen","Erfelijke eigenschappen","Celwand","DNA"]},{"v":"Welk begrip hoort hierbij: ‘Eigenschappen waarvoor je de informatie van je ouders erft’?","g":"Erfelijke eigenschappen","o":["Erfelijke eigenschappen","DNA","Chromosomen","Weefsel"]},{"v":"Welk begrip hoort hierbij: ‘Stof waar chromosomen uit bestaan en waar informatie over erfelijke eigenschappen is opgeslagen’?","g":"DNA","o":["Vaatbundel","Chromosomen","Erfelijke eigenschappen","DNA"]}]},{"id":"2-5","naam":"Celdeling","vragen":[{"v":"Hoeveel dochtercellen ontstaan er bij een celdeling?","g":"2","o":["1","2","4","8"]},{"v":"Welk begrip hoort hierbij: ‘Ontstaan van nieuwe cellen’?","g":"Celdeling","o":["Dochtercellen","Moedercel","Plasmagroei","Celdeling"]},{"v":"Welk begrip hoort hierbij: ‘Cel waaruit twee nieuwe cellen ontstaan’?","g":"Moedercel","o":["Celdeling","Dochtercellen","Moedercel","Plasmagroei"]},{"v":"Welk begrip hoort hierbij: ‘Cellen die ontstaan doordat de moedercel zich deelt’?","g":"Dochtercellen","o":["Dochtercellen","Plasmagroei","Moedercel","Celdeling"]},{"v":"Welk begrip hoort hierbij: ‘Groei van een cel door de toename van de hoeveelheid celplasma’?","g":"Plasmagroei","o":["Celdeling","Plasmagroei","Dochtercellen","Moedercel"]}]},{"id":"2-6","naam":"Weefsels","vragen":[{"v":"Wat is een weefsel?","g":"Een groep gelijke cellen met dezelfde functie","o":["Een celonderdeel met een specifieke functie","Een groep gelijke cellen met dezelfde functie","Een orgaan dat uit meerdere lagen bestaat","Een groep organen die samenwerken"]},{"v":"Welk begrip hoort hierbij: ‘Een groep cellen met dezelfde vorm en functie’?","g":"Weefsel","o":["Weefsel","Opperhuid","Tussencelstof","Huidmondje"]},{"v":"Welk begrip hoort hierbij: ‘Vloeibare of harde stof die tussen de cellen ligt’?","g":"Tussencelstof","o":["Huidmondje","Opperhuid","Tussencelstof","Weefsel"]},{"v":"Welk begrip hoort hierbij: ‘Een laag cellen aan de buitenkant van een blad die beschermt tegen invloeden van buitenaf’?","g":"Opperhuid","o":["Opperhuid","Weefsel","Huidmondje","Tussencelstof"]},{"v":"Welk begrip hoort hierbij: ‘Kleine openingen in een blad van een plant die tussen de opperhuidcellen van een blad liggen’?","g":"Huidmondje","o":["Weefsel","Opperhuid","Huidmondje","Tussencelstof"]}]},{"id":"2-7","naam":"Eencellige organismen","vragen":[{"v":"Wat is een eencellig organisme?","g":"Een organisme dat bestaat uit slechts een cel","o":["Een organisme zonder cellen","Een organisme dat bestaat uit slechts een cel","Een organisme met heel kleine cellen","Een organisme zonder celkern"]},{"v":"Welk begrip hoort hierbij: ‘Eencellig organisme dat zich voortbeweegt door het vormen van schijnvoetjes en voedsel verteert in voedingsvacuolen’?","g":"Amoebe","o":["Amoebe","Trilhaartjes","Celanus","Schijnvoetjes"]},{"v":"Welk begrip hoort hierbij: ‘Eencellig organisme dat zich voortbeweegt door middel van trilhaartjes en voedsel verteert in voedingsvacuolen’?","g":"Pantoffeldiertje","o":["Pantoffeldiertje","Schijnvoetjes","Voedingsvacuole","Trilhaartjes"]},{"v":"Welk begrip hoort hierbij: ‘Uitsteeksels van een amoebe die ontstaan doordat het celplasma één kant op stroomt’?","g":"Schijnvoetjes","o":["Trilhaartjes","Voedingsvacuole","Celanus","Schijnvoetjes"]},{"v":"Welk begrip hoort hierbij: ‘Blaasje in de cel waar voedsel wordt verteerd’?","g":"Voedingsvacuole","o":["Schijnvoetjes","Celanus","Trilhaartjes","Voedingsvacuole"]},{"v":"Welk begrip hoort hierbij: ‘Dunne uitsteeksels op het celmembraan van een pantoffeldiertje waardoor het kan bewegen en eten’?","g":"Trilhaartjes","o":["Voedingsvacuole","Celmond","Pantoffeldiertje","Trilhaartjes"]},{"v":"Welk begrip hoort hierbij: ‘Instulping in de cel waar voedsel terechtkomt in een voedingsvacuole’?","g":"Celmond","o":["Trilhaartjes","Voedingsvacuole","Celmond","Amoebe"]},{"v":"Welk begrip hoort hierbij: ‘Deel van een cel waar onverteerde resten worden verwijderd’?","g":"Celanus","o":["Celanus","Celmond","Trilhaartjes","Schijnvoetjes"]}]}]};
+const BUFFY="data:image/webp;base64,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";
+/* ---------- hulpjes ---------- */
+function h(tag,a,...k){const e=document.createElement(tag);
+  for(const n in a||{}){const v=a[n];if(v==null||v===false)continue;
+    if(n==="on")for(const t in v)e.addEventListener(t,v[t]);
+    else if(n==="html")e.innerHTML=v; // alleen voor eigen, vaste tekeningen
+    else if(n==="value")e.value=v;
+    else e.setAttribute(n,v===true?"":v);}
+  k.flat(3).forEach(x=>{if(x!=null&&x!==false)e.append(x)});return e;}
+const knop=(t,f,c="",a={})=>h("button",{type:"button",class:"knop "+c,on:{click:f},...a},t);
+const klein=t=>t===t.toUpperCase()?t:t[0].toLowerCase()+t.slice(1);
+const schud=l=>{const r=[...l];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
+const buffy=()=>h("img",{src:BUFFY,alt:"Buffy de buffel",width:112,height:112});
+const rustig=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+function naar(e){if(!e)return;if(!e.matches("button,input,textarea,a"))e.tabIndex=-1;e.focus({preventScroll:true});e.scrollIntoView({block:"nearest",behavior:rustig()?"auto":"smooth"});}
+const zet=(el,...k)=>el.replaceChildren(...k.flat(3).filter(Boolean));
+const nep=t=>h("p",{class:"nep"},t);
+const terug=(soort,kop,...t)=>h("div",{class:"terug in "+soort,role:"status"},h("b",{},kop)," ",...t);
+const einde=(beeld,kop,...k)=>h("div",{class:"eind"},beeld,h("h3",{},kop),...k);
+
+function normaal(t){return t.trim().toLowerCase().replace(/^(de|het|een)\s+/,"").replace(/\s+/g," ").replace(/[.,!?;:'"()-]/g,"")}
+function afstand(a,b){const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i?j?0:i:j));
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=a[i-1]===b[j-1]?d[i-1][j-1]:1+Math.min(d[i-1][j],d[i][j-1],d[i-1][j-1]);return d[a.length][b.length]}
+/* zelfde regels als src/lib/text-utils.ts in de app */
+function bijna(s,c){s=normaal(s);c=normaal(c);if(s===c)return true;if(!s||c.length<=4)return false;
+  if(c.length<=8){let i=[...s].findIndex((x,n)=>x!==c[n]);
+    if(s.length===c.length&&i>=0&&s[i]===c[i+1]&&s[i+1]===c[i]&&s.slice(i+2)===c.slice(i+2))return true;
+    return Math.abs(s.length-c.length)===1&&afstand(s,c)===1}
+  return afstand(s,c)<=2}
+
+/* Kevin, eigen tekening */
+function kevin(mood="denk"){const mond={denk:"M44 74 Q60 68 76 75",blij:"M36 68 Q60 96 84 68 Z",schrik:"M52 78 a8 7 0 1 0 16 0 a8 7 0 1 0 -16 0"}[mood];
+  const kijk={denk:[3,-4],blij:[0,0],schrik:[0,1]}[mood];
+  return h("span",{class:"kik",html:`<svg viewBox="0 0 120 110" role="img" aria-label="Kevin de kikker"><path d="M20 62 C14 30 38 26 60 26 C82 26 106 30 100 62 C108 84 88 100 60 100 C32 100 12 84 20 62Z" fill="#7FB069"/><path d="M30 78 C40 98 80 98 90 78 C84 96 74 100 60 100 C46 100 36 96 30 78Z" fill="#CFE3B4"/><circle cx="37" cy="27" r="19" fill="#7FB069"/><circle cx="83" cy="27" r="19" fill="#7FB069"/><circle cx="37" cy="26" r="12.5" fill="#fff"/><circle cx="83" cy="26" r="12.5" fill="#fff"/><circle cx="${37+kijk[0]}" cy="${26+kijk[1]}" r="6.5" fill="#14264f"/><circle cx="${83+kijk[0]}" cy="${26+kijk[1]}" r="6.5" fill="#14264f"/><circle cx="54" cy="53" r="2" fill="#3f6b34"/><circle cx="66" cy="53" r="2" fill="#3f6b34"/><path d="${mond}" fill="${mood==="denk"?"none":"#7a2434"}" stroke="#2f5426" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${mood==="denk"?'<path d="M72 8 L92 3" stroke="#3f6b34" stroke-width="4" stroke-linecap="round"/>':""}</svg>`})}
+
+/* meerkeuze-blok: geeft element terug, roept klaar(goed) een keer aan */
+function meerkeuze(opties,goed,klaar,label){let af=false;
+  const el=h("div",{class:"opties",role:"group","aria-label":label||"Antwoorden"});
+  opties.forEach(o=>{const m=h("span",{class:"merk"});const b=h("button",{type:"button",class:"optie",on:{click(){if(af)return;af=true;
+    const ok=o===goed;[...el.children].forEach(c=>{c.disabled=true;if(c.dataset.o===goed){c.classList.add("goed");c.querySelector(".merk").textContent="✓ goed"}});
+    if(!ok){b.classList.add("fout");m.textContent="✗ jouw keuze"}
+    klaar(ok,o)}}},h("span",{},o),m);b.dataset.o=o;el.append(b)});return el}
+
+/* ---------- 1. kaartenbak ---------- */
+const OOK={Pezen:["pees"],Cellen:["cel"],Bladgroenkorrels:["bladgroenkorrel","chloroplast","chloroplasten"],Celplasma:["cytoplasma"],Celmembraan:["membraan"]};
+const WACHT=[1,3,7];
+function kaartenbak(el,typen){
+  let set,kaarten,dag,rij,i,goed,aantal,vorig;
+  function kies(focus){zet(el,h("p",{class:"vraag"},"Welke kaartjes wil je leren?"),
+    h("div",{class:"opties"},Object.keys(D.sets).map(n=>h("button",{type:"button",class:"optie",on:{click:()=>start(n)}},h("b",{},n),h("span",{class:"merk stil"},D.sets[n].length+" kaartjes")))),
+    h("p",{class:"stil"},"Weet je een kaartje, dan schuift het een bakje op en zie je het pas over een paar dagen terug. Fout? Dan komt het morgen weer."),
+    nep("Voorbeeld: in de app wacht je echt een paar dagen. Hier spring je met een knop vooruit."));if(focus)naar(el.querySelector(".optie"))}
+  function start(n){set=n;kaarten=D.sets[n].map(c=>({...c,bak:0,op:1}));dag=1;ronde()}
+  function ronde(){rij=schud(kaarten.filter(k=>k.bak<3&&k.op<=dag));rij.forEach(k=>k.hand=true);i=0;goed=0;aantal=rij.length;vorig=null;kaart()}
+  const bakken=()=>h("ol",{class:"bakken","aria-label":"Bakjes"},["Morgen","Over 3 dagen","Over 7 dagen","Zit erin!"].map((t,b)=>h("li",{class:"bak"+(b===3?" vol":"")+(vorig===b?" raak":"")},h("b",{},String(kaarten.filter(k=>k.bak===b&&!k.hand).length)),t)));
+  const kop=()=>h("div",{class:"rij"},h("span",{class:"tel groei"},`Dag ${dag} · kaartje ${i+1} van ${aantal}`),knop("Andere kaartjes",()=>kies(true),"plat"));
+  function schuif(ok){const k=rij[i];if(!k.hand)return;k.hand=false;if(ok){k.bak++;goed++}else k.bak=0;k.op=dag+(k.bak<3?WACHT[k.bak]:0);vorig=k.bak}
+  function kaart(){const k=rij[i];
+    if(!typen){const doos=h("div",{class:"kaartje"},h("span",{class:"groot-woord"},k.term),h("span",{class:"stil"},"Zeg eerst zelf wat het is. Pas daarna omdraaien."));
+      const onder=h("div",{class:"rij"},knop("Draai om",()=>{doos.classList.add("om");zet(doos,h("span",{class:"stil"},k.term),h("span",{class:"def"},k.def));
+        const a=knop("Wist ik",()=>klaar(true));zet(onder,a,knop("Wist ik niet",()=>klaar(false),"licht"));naar(a)}));
+      let af=false;const klaar=ok=>{if(af)return;af=true;schuif(ok);volgende()};
+      zet(el,kop(),bakken(),doos,onder);naar(onder.firstChild);return}
+    let af=false;const inp=h("input",{class:"veld",type:"text",autocomplete:"off",autocapitalize:"off",spellcheck:"false","aria-label":"Welk begrip is dit?",placeholder:"Welk begrip is dit?"});
+    const fb=h("div",{role:"status"});const knoppen=h("div",{class:"rij"});
+    const check=e=>{e&&e.preventDefault();if(af)return;const t=inp.value;if(!t.trim()){zet(fb,h("p",{class:"stil"},"Typ eerst een antwoord, of klik op ‘Weet ik niet’."));inp.focus();return}
+      const mag=[k.term,...(OOK[k.term]||[])];const exact=mag.some(m=>normaal(m)===normaal(t));const ok=exact||mag.some(m=>bijna(t,m));uit(ok,exact,t)};
+    const uit=(ok,exact,t)=>{af=true;inp.disabled=true;schuif(ok);el.querySelector(".bakken").replaceWith(bakken());
+      zet(fb,ok?terug("goed","Klopt!",exact?`Het goede woord is ${klein(k.term)}.`:`Let nog even op de spelling: ${klein(k.term)}.`):terug("fout","Nog niet.",t?`Jij typte ‘${t.trim()}’. `:"","Het goede woord is ",h("b",{},klein(k.term)),". Morgen komt dit kaartje terug."));
+      const v=knop(i+1<aantal?"Volgende":"Klaar",volgende);zet(knoppen,v);naar(v)};
+    zet(knoppen,h("button",{type:"submit",class:"knop"},"Check"),knop("Weet ik niet",()=>{if(!af)uit(false,false,"")},"licht"));
+    zet(el,kop(),bakken(),h("div",{class:"kaartje"},h("span",{class:"def"},k.def)),h("form",{class:"opties",on:{submit:check}},inp,fb,knoppen));naar(inp)}
+  function volgende(){i++;if(i<aantal)return kaart();vorig=null;const open=kaarten.filter(k=>k.bak<3);
+    if(!open.length){const o=knop("Nog een keer",()=>kies(true));zet(el,bakken(),einde(buffy(),"Alles zit erin!",h("p",{},`Je kent alle ${kaarten.length} kaartjes van ${set}. In het echt ben je nu op dag ${dag}, en je was per keer maar een paar minuten bezig. Netjes, bro.`),o));return naar(o)}
+    const dan=Math.min(...open.map(k=>k.op)),n=open.filter(k=>k.op<=dan).length;
+    const v=knop(`Spring naar dag ${dan} (${n} ${n===1?"kaartje":"kaartjes"})`,()=>{dag=dan;ronde()});
+    zet(el,bakken(),einde(buffy(),"Klaar voor vandaag",h("p",{},`${goed} van de ${aantal} wist je. `,goed===aantal?"Alles goed, dus morgen heb je vrij.":"De rest zie je morgen terug, dan zitten ze er sneller in."),h("div",{class:"rij",style:"justify-content:center"},v,knop("Andere kaartjes",()=>kies(true),"licht"))),
+      nep("Voorbeeld: in de app zie je hier wanneer je weer mag. De knop om te springen is alleen voor dit lab."));naar(v)}
+  kies(false)}
+
+/* ---------- 2. Kevin ---------- */
+const TOPICS=[
+{naam:"Bestuiving",par:"6.2",open:"Yo. Buffy had het over bestuiving. Dat is toch gewoon een bloem die stoffig is? Leg jij het eens uit.",
+ ideeen:[
+  {l:"Wat wordt er verplaatst?",t:s=>/stuifmeel|pollen/.test(s),v:"Oké, er gaat iets op reis. Maar wat dan? Zand ofzo?",tip:"Denk aan het gele poeder in een bloem. Hoe heet dat?",vb:"Bij bestuiving wordt stuifmeel verplaatst."},
+  {l:"Waar komt het terecht?",t:s=>/stempel|stamper/.test(s),v:"En waar moet dat spul heen? Gewoon op een blaadje?",tip:"Het komt op het bovenste stukje van de stamper. Dat heeft een eigen naam.",vb:"Het komt van de meeldraad op de stempel van een andere bloem."},
+  {l:"Wie of wat brengt het?",t:s=>/\b(een|de|door|dan) bij\b|bijen|bijtje|insect|hommel|vlinder|\bwind\b|waai/.test(s),v:"Wacht even. Een bloem heeft geen poten. Hoe komt het daar dan?",tip:"Er zijn twee manieren: iets met vleugels, of het weer.",vb:"Een bij of ander insect neemt het mee, of de wind blaast het weg."}],
+ mis:{t:s=>/eicel|versmelt|bevrucht/.test(s),v:"Eicel en versmelten? Volgens Buffy heet dat bevruchting, en dat komt pas ná bestuiving."},
+ slot:"AHA. Een insect of de wind brengt stuifmeel naar de stempel van een bloem van dezelfde soort. Dus niet stoffig. Oké, ik snap hem."},
+{naam:"Fotosynthese",par:"1.4",open:"Ik zit al de hele dag in de zon en ik heb nog steeds honger. Een plant krijgt daar wél eten van. Hoe dan?",
+ ideeen:[
+  {l:"Waar komt de energie vandaan?",t:s=>/licht|\bzon\b|zonne/.test(s),v:"Kan die plant het dan ook in het pikkedonker?",tip:"Foto betekent licht. Zonder dat werkt het niet.",vb:"Een plant gebruikt de energie uit zonlicht."},
+  {l:"Welke twee stoffen gaan erin?",t:s=>/water/.test(s)&&/koolstofdioxide|kooldioxide|koolzuurgas|co2|co₂/.test(s),v:"Alleen van licht maak je toch geen eten? Welke twee dingen heeft hij nog meer nodig?",tip:"Eentje komt uit de grond, via de wortels. De andere is een gas uit de lucht.",vb:"Hij neemt water en koolstofdioxide op.",half:s=>/water/.test(s)?"Water, check. Maar er moet ook nog een gas in, uit de lucht. Welke?":/koolstofdioxide|kooldioxide|co2/.test(s)?"Koolstofdioxide, check. En wat zuigt hij op met zijn wortels?":null},
+  {l:"Wat komt eruit?",t:s=>/glucose|suiker/.test(s),v:"En wat heeft die plant dan aan het eind? Een broodje?",tip:"Het is een soort suiker. En er komt ook nog een gas vrij dat wij inademen.",vb:"Daarvan maakt hij glucose, een soort suiker, en er komt zuurstof vrij."}],
+ mis:{t:s=>/zuurstof (en \w+ )?(nodig|erin|opneem|op\b)|(gebruikt|neemt|nodig:?) zuurstof/.test(s),v:"Huh, gaat er zuurstof in? Buffy zei dat het er bij fotosynthese juist úít komt."},
+ slot:"AHA. Licht, water en koolstofdioxide erin, glucose en zuurstof eruit. En ik heb geen bladgroen, dus ik moet gewoon vliegen vangen."},
+{naam:"Prikkel en impuls",par:"5.1",open:"Er kwam net een bal op mijn hoofd af en ik dook weg. Maar mijn hersenen zitten binnen. Hoe wisten die dat dan?",
+ ideeen:[
+  {l:"Wat komt er van buiten?",t:s=>/prikkel|licht/.test(s),v:"Er kwam iets binnen bij mij. De bal zelf niet, gelukkig. Hoe noem je dat dan?",tip:"Een invloed uit je omgeving, zoals licht of geluid. Het begint met een p.",vb:"Het licht van de bal is een prikkel uit je omgeving."},
+  {l:"Wie vangt het op?",t:s=>/zintuig|\boog\b|\bogen\b|netvlies/.test(s),v:"Welk deel van mij vangt dat op? Mijn knie?",tip:"Waarmee zag Kevin die bal? En hoe heet zo’n orgaan?",vb:"Je oog is een zintuig en vangt die prikkel op."},
+  {l:"Hoe komt het bij de hersenen?",t:s=>/impuls|zenuw|elektrisch/.test(s),v:"En dan? Lopen mijn hersenen even naar buiten om te kijken?",tip:"Het reist als een elektrisch signaal door je zenuwen.",vb:"Zintuigcellen maken er een impuls van en die gaat via zenuwen naar je hersenen."}],
+ slot:"AHA. Prikkel van buiten, zintuig vangt hem op, impuls door de zenuwen naar mijn hersenen. En dat allemaal voordat die bal er was."}];
+function kevinGesprek(el){
+  let T,al,beurt,laatste,mis,berichten,klaar;
+  function kies(focus){zet(el,h("div",{class:"kevrij"},kevin(),h("p",{class:"vraag"},"Kevin snapt er niks van. Wat ga jij hem uitleggen?")),
+    h("div",{class:"opties"},TOPICS.map(t=>h("button",{type:"button",class:"optie",on:{click:()=>start(t)}},h("b",{},t.naam),h("span",{class:"merk stil"},"uit "+t.par)))),
+    nep("Voorbeeld: Kevins zinnen staan vast en hij let alleen op woorden. In de app leest de AI wat je echt bedoelt."));if(focus)naar(el.querySelector(".optie"))}
+  function start(t){T=t;al=T.ideeen.map(()=>false);beurt=0;laatste="";mis=false;klaar=false;berichten=[["k",T.open]];teken();naar(el.querySelector("textarea"))}
+  const eerste=()=>al.indexOf(false);
+  function teken(mood="denk"){
+    const chat=h("div",{class:"chat",role:"log","aria-label":"Gesprek met Kevin",tabindex:"0"},berichten.map(([w,t],n)=>h("div",{class:"bub "+w+(n>=berichten.length-2?" in":"")},w==="k"?h("i",{},"Kevin"):w==="b"?h("i",{},"Buffy"):h("i",{class:"sr"},"Jij"),t)));
+    const stuk=h("div",{class:"kevrij"},kevin(mood),h("div",{},h("p",{class:"tel"},`Dit snapt Kevin: ${al.filter(Boolean).length} van 3`),h("ul",{class:"stukken"},T.ideeen.map((d,n)=>h("li",{class:al[n]?"ja":""},d.l,al[n]?h("span",{class:"sr"}," (gelukt)"):null)))));
+    if(klaar){const o=knop("Leg nog iets uit",()=>kies(true));zet(el,stuk,chat,h("div",{class:"rij"},o,knop("Dit opnieuw",()=>start(T),"licht")));chat.scrollTop=chat.scrollHeight;naar(o);return}
+    const ta=h("textarea",{class:"veld",rows:"3",maxlength:"500","aria-label":"Jouw uitleg aan Kevin",placeholder:"Leg het uit in je eigen woorden",on:{keydown(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();stuur()}}}});
+    const stuur=()=>{const t=ta.value.trim();if(!t){fb.textContent="Typ eerst iets, Kevin wacht.";ta.focus();return}zeg(t)};
+    const fb=h("p",{class:"stil",role:"status"});
+    zet(el,stuk,chat,ta,fb,h("div",{class:"rij"},knop("Vertel het Kevin",stuur),knop("Hint van Buffy",()=>{const tip="Psst. "+T.ideeen[eerste()].tip;if(berichten.at(-1)[1]!==tip)berichten.push(["b",tip]);const oud=ta.value;teken();const n=el.querySelector("textarea");n.value=oud;naar(n)},"licht"),
+      knop("Vul voorbeeldzin in",()=>{ta.value=T.ideeen[eerste()].vb;naar(ta)},"plat")),
+      nep("Voorbeeld: Kevins zinnen staan vast. De voorbeeldzin is er alleen in dit lab, om snel te kunnen testen."));
+    chat.scrollTop=chat.scrollHeight}
+  function zeg(t){const s=t.toLowerCase();beurt++;berichten.push(["ik",t]);
+    if(s===laatste){berichten.push(["k","Dat zei je net ook al. Kun je het anders zeggen?"]);teken();return naar(el.querySelector("textarea"))}
+    laatste=s;let nieuw=0;T.ideeen.forEach((d,n)=>{if(!al[n]&&d.t(s)){al[n]=true;nieuw++}});
+    const nu=eerste();let z="";
+    if(T.mis&&!mis&&T.mis.t(s)){mis=true;z=T.mis.v+" "}
+    if(nu<0){klaar=true;berichten.push(["k",z+T.slot],["b",`Lekker uitgelegd. Kevin had ${beurt} ${beurt===1?"bericht":"berichten"} nodig, en dat is knap voor een kikker.`]);return teken("blij")}
+    if(beurt>=7){klaar=true;berichten.push(["k","Mijn hoofd zit vol. Even pauze."],["b","Geeft niks. Dit miste Kevin nog: "+T.ideeen.filter((_,n)=>!al[n]).map(d=>d.vb).join(" ")+" Lees het even terug en probeer het dan opnieuw."]);return teken("schrik")}
+    const half=T.ideeen[nu].half&&T.ideeen[nu].half(s);
+    z+=nieuw?schud(["Ooh oké. ","Die snap ik. ","Aha, check. "])[0]:z?"":s.split(/\s+/).length<3?"Dat is wel heel kort, man. ":"Hmm, dat snap ik nog niet. ";
+    berichten.push(["k",z+(half||T.ideeen[nu].v)]);teken(nieuw?"blij":"denk");naar(el.querySelector("textarea"))}
+  kies(false)}
+
+const TABOE=[
+{w:"Celkern",v:["kern","baas","DNA"],s:["kern","baas","dna"],r:[/regel|stuur|bestuur|bepaal|control/,/\bcel/,/erfelijk|chromoso|informatie/],mis:"het celmembraan",vb:"Dit deel van een cel regelt alles wat er in de cel gebeurt."},
+{w:"Pees",v:["pees","touw","achilles"],s:["pees","pezen","touw","achilles"],r:[/spier/,/\bbot|\bbeen/,/vast|verbind|aan elkaar/],mis:"een gewricht",vb:"Hiermee zit een spier vast aan een bot."},
+{l:"het",w:"Gewricht",v:["gewricht","knie","elleboog"],s:["gewricht","knie","elleboog","ellebog"],r:[/\bbot|\bbeen/,/beweg|draai|buig/,/verbind|tussen|plek waar/],mis:"een pees",vb:"Een verbinding tussen twee botten waardoor ze kunnen bewegen."}];
+function kevinTaboe(el){let n,punt,poging;
+  function start(focus){n=0;punt=0;woord(focus)}
+  function woord(focus){poging=0;const T=TABOE[n];const kev=h("div",{},kevin());const zegt=h("div",{class:"bub k",role:"status"},h("i",{},"Kevin"),"Ik ben er klaar voor. Welk woord zoeken we?");
+    const inp=h("textarea",{class:"veld",rows:"2",maxlength:"300","aria-label":"Jouw omschrijving",placeholder:"Omschrijf het woord",on:{keydown(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();raad()}}}});
+    const onder=h("div",{class:"rij"});let af=false;
+    const zeg=(m,t)=>{zet(kev,kevin(m));zet(zegt,h("i",{},"Kevin"),t)};
+    const slot=(ok)=>{af=true;inp.disabled=true;const v=knop(n<TABOE.length-1?"Volgende woord":"Bekijk je score",()=>{n++;n<TABOE.length?woord(true):eind()});zet(onder,v);naar(v)};
+    function raad(){if(af)return;const s=inp.value.toLowerCase().trim();if(!s){zeg("denk","Je zegt niks. Dan kan ik ook niks raden.");return inp.focus()}
+      const f=T.s.find(x=>s.includes(x));if(f){zeg("schrik",`PIEP! ‘${f}’ mag je niet zeggen. Haal het weg.`);return inp.focus()}
+      poging++;const raak=T.r.filter(r=>r.test(s)).length;
+      if(raak>=2){punt++;zeg("blij",`Is het… ${(T.l||'de')+' '+T.w.toLowerCase()}? JA! ${poging===1?"In één keer!":""}`);return slot(true)}
+      if(poging>=3){zeg("schrik",`Ik geef het op. Het was ${(T.l||'de')+' '+T.w.toLowerCase()}. Zo had het gekund: ‘${T.vb}’`);return slot(false)}
+      zeg("denk",raak?`Hmm, je bent er bijna. Is het ${T.mis}? Nee hè. Vertel nog iets meer: wat doet het?`:"Is het een pannenkoek? Vertel eens wat het doet, en waar het zit.");inp.focus()}
+    zet(onder,knop("Laat Kevin raden",raad),knop("Sla over",()=>{if(af)return;zeg("schrik",`Het was ${(T.l||'de')+' '+T.w.toLowerCase()}. Zo had het gekund: ‘${T.vb}’`);slot(false)},"licht"),knop("Vul voorbeeldzin in",()=>{if(!af){inp.value=T.vb;naar(inp)}},"plat"));
+    zet(el,h("p",{class:"tel"},`Woord ${n+1} van ${TABOE.length}`),h("div",{class:"kaartje",style:"min-height:120px"},h("span",{class:"stil"},"Kevin moet raden:"),h("span",{class:"groot-woord"},T.w)),
+      h("div",{},h("p",{class:"tel",style:"margin-bottom:6px"},"Deze woorden mag je niet gebruiken:"),h("ul",{class:"verbod"},T.v.map(x=>h("li",{},x)))),
+      h("div",{class:"kevrij"},kev,zegt),inp,onder,nep("Voorbeeld: Kevin let op vaste woorden. In de app raadt de AI echt."));if(focus)naar(inp)}
+  function eind(){const o=knop("Opnieuw",()=>start(true));zet(el,einde(kevin("blij"),`${punt} van de ${TABOE.length} geraden`,h("p",{},punt===TABOE.length?"Kevin is trots op zichzelf. Eigenlijk deed jij het werk.":"Lastig hè, iets uitleggen zonder het woord zelf. Juist daar leer je het van."),o));naar(o)}
+  start(false)}
+
+/* ---------- 3. fout van Buffy ---------- */
+const VERHALEN=[
+{t:"Hoe een plant aan eten komt",p:"1.4",z:["Planten maken hun eigen voedsel. Dat heet fotosynthese.","Dat gebeurt in de bladgroenkorrels.","Ze hebben er licht, water en zuurstof voor nodig.","Daarvan maken ze glucose, een soort suiker.","En er komt zuurstof vrij. Thanks, plant."],f:2,q:"Wat had Buffy moeten zeggen? Licht, water en…",o:["koolstofdioxide","glucose","bladgroen"],g:"koolstofdioxide",u:"Koolstofdioxide gaat de plant in, zuurstof komt eruit. Buffy haalde die twee door elkaar."},
+{t:"Mijn dikke armspieren",p:"4.4",z:["Mijn armspieren zitten met pezen vast aan mijn botten.","Buig ik mijn arm, dan trekt mijn armbuigspier samen.","Die spier wordt dan korter en dikker.","Strek ik mijn arm, dan duwt mijn armbuigspier hem weer recht.","Zo’n duo dat het tegenovergestelde doet, heet een antagonistisch paar."],f:3,q:"Hoe wordt je arm dan wél weer recht?",o:["De armstrekspier trekt samen","De armstrekspier duwt de arm recht","Beide spieren trekken even hard"],g:"De armstrekspier trekt samen",u:"Een spier kan alleen trekken, nooit duwen. Daarom heb je er altijd twee nodig."},
+{t:"Waarom ik jou kan horen",p:"5.3",z:["Mijn oorschelp vangt trillingen op. Handig, zulke grote oren.","Door de gehoorgang gaan ze naar het trommelvlies.","De gehoorbeentjes geven de trilling door.","In de buis van Eustachius zitten zintuigcellen die de trilling waarnemen.","De gehoorzenuw stuurt impulsen naar mijn hersenen."],f:3,q:"Waar zitten die zintuigcellen wel?",o:["In het slakkenhuis","In de trommelholte","In de oorschelp"],g:"In het slakkenhuis",u:"De buis van Eustachius verbindt je trommelholte met je keelholte. Die voel je ploppen in een vliegtuig."},
+{t:"Een bij op bezoek",p:"6.2",z:["Een bij landt op een bloem. Ze zoekt nectar.","Er blijft stuifmeel aan haar haartjes plakken.","Bij de volgende bloem komt dat stuifmeel op de stempel.","Dat moment heet bevruchting.","Daarna groeit er een stuifmeelbuis naar een zaadbeginsel."],f:3,q:"Hoe heet dat moment wel?",o:["Bestuiving","Kieming","Celdeling"],g:"Bestuiving",u:"Stuifmeel op de stempel is bestuiving. Pas als de kern van de stuifmeelkorrel versmelt met de kern van de eicel, is het bevruchting."}];
+function foutVerhaal(el){let n,punt;
+  function start(focus){n=0;punt=0;verhaal(focus)}
+  function verhaal(focus){const V=VERHALEN[n];let mis=0,af=false;const fb=h("div",{class:"opties"});
+    const zinnen=V.z.map((z,i)=>h("button",{type:"button",class:"optie zin",on:{click(){if(af)return;const b=zinnen[i];
+      if(i===V.f){af=true;b.classList.add("fout");b.append(h("span",{class:"merk"},"✗ onzin"));zinnen.forEach(x=>x.disabled=true);stap2()}
+      else{mis++;b.disabled=true;b.append(h("span",{class:"merk goed",style:"color:var(--goed-tekst)"},"✓ klopt"));
+        if(mis>=2){af=true;zinnen.forEach(x=>x.disabled=true);zinnen[V.f].classList.add("fout");zinnen[V.f].append(h("span",{class:"merk"},"✗ onzin"));stap2()}
+        else{zet(fb,terug("","Die zin klopt gewoon.","Nog één poging."));(zinnen.find((x,j)=>j>i&&!x.disabled)||zinnen.find(x=>!x.disabled)).focus({preventScroll:true})}}}}},h("span",{},z)));
+    function stap2(){const v=h("p",{class:"vraag"},V.q);zet(fb,mis===0?terug("goed","Gevonden!","In één keer."):mis===1?terug("goed","Gevonden!","In twee keer."):terug("fout","Hij was goed verstopt.","De fout staat nu rood."),v,
+        meerkeuze(schud(V.o),V.g,ok=>{if(ok&&mis<2)punt++;const k=knop(n<VERHALEN.length-1?"Volgend verhaal":"Bekijk je score",()=>{n++;n<VERHALEN.length?verhaal(true):eind()});fb.append(terug(ok?"goed":"fout",ok?"Precies.":"Net niet.",V.u),k);naar(k)},V.q));naar(v)}
+    zet(el,h("div",{class:"rij"},h("span",{class:"tel groei"},`Verhaal ${n+1} van ${VERHALEN.length}`),h("span",{class:"tel"},"uit "+V.p)),
+      h("div",{class:"kevrij"},h("img",{src:BUFFY,alt:"",width:64,height:64,style:"border-radius:50%;border:2px solid var(--geel)"}),h("div",{},h("h3",{},V.t),h("p",{class:"stil"},"Buffy vertelt. Eén zin is onzin. Tik hem aan."))),
+      h("div",{class:"opties"},zinnen),fb,nep("Voorbeeld: vier verhalen, vooraf geschreven."));if(focus)naar(el.querySelector("h3"))}
+  function eind(){const o=knop("Opnieuw",()=>start(true));zet(el,einde(buffy(),`${punt} van de ${VERHALEN.length} betrapt`,h("p",{},punt===4?"Oké, jij bent gevaarlijk. Ik ga voortaan beter opletten met wat ik zeg.":punt>=2?"Je had me vaker door dan ik leuk vind. Nog een ronde?":"Ik kom hier te makkelijk mee weg, bro. Lees de paragraaf nog eens en pak me terug."),o));naar(o)}
+  start(false)}
+function nakijken(el){let n,punt;const T=D.toets;
+  function start(focus){n=0;punt=0;vraag(focus)}
+  function vraag(focus){const q=T[n],klopt=q.buffy===q.answer;let af=false;const st=h("span",{class:"stempel","aria-hidden":"true"});const fb=h("div",{class:"opties"});
+    const kn=h("div",{class:"rij"},knop("✓ Goed",()=>oordeel(true),"licht groei"),knop("✗ Fout",()=>oordeel(false),"licht groei"));
+    function door(ok,...t){if(ok)punt++;const k=knop(n<T.length-1?"Volgende vraag":"Geef het cijfer",()=>{n++;n<T.length?vraag(true):eind()});fb.append(terug(ok?"goed":"fout",...t),k);naar(k)}
+    function oordeel(j){if(af)return;af=true;[...kn.children].forEach(b=>b.disabled=true);st.textContent=klopt?"✓":"✗";st.style.color=klopt?"var(--goed-tekst)":"var(--fout-tekst)";
+      if(klopt)return door(j,j?"Goed nagekeken.":"Toch niet.",j?q.uitleg:"Buffy had het goed. "+q.uitleg);
+      if(j)return door(false,"Je liet je foppen.",`Het moest zijn: ${q.answer.toLowerCase()}. ${q.uitleg}`);
+      const v=h("p",{class:"vraag"},"Klopt, dit is fout. Wat had er moeten staan?");zet(fb,v,meerkeuze(schud(q.options.filter(o=>o!==q.buffy)),q.answer,ok=>door(ok,ok?"Goed nagekeken.":"De fout zag je wel, het antwoord nog niet.",q.uitleg),"Verbeter Buffy"));naar(v)}
+    const kop=h("h3",{},"Jij bent de docent");
+    zet(el,h("p",{class:"tel"},`Vraag ${n+1} van ${T.length}`),h("div",{},kop,h("p",{class:"stil"},"Buffy heeft een toets gemaakt. Kijk jij hem na?")),
+      h("div",{class:"blad"},st,h("p",{style:"padding-right:44px"},h("b",{},q.question)),h("p",{class:"antw"},q.buffy)),kn,fb,nep("Voorbeeld: echte vragen uit de app, Buffy’s antwoorden staan vast."));if(focus)naar(kop)}
+  function eind(){const g=T.filter(q=>q.buffy===q.answer).length,c=(1+9*g/T.length).toFixed(1).replace(".",",");const o=knop("Opnieuw nakijken",()=>start(true));
+    zet(el,einde(buffy(),`Buffy krijgt een ${c}`,h("p",{},h("b",{},`Jij keek ${punt} van de ${T.length} vragen goed na.`)),h("p",{},c<"5,5"?"Au. Wil je dit alsjeblieft niet aan Kevin vertellen?":"Voldoende, bro!"),o));naar(o)}
+  start(false)}
+
+/* ---------- 4. tekeningen ---------- */
+const WAND="M136 26H264Q282 26 290 42L320 146Q325 168 320 190L290 298Q282 314 264 314H136Q118 314 110 298L80 190Q75 168 80 146L110 42Q118 26 136 26Z";
+const korrel=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="17" ry="10" fill="#5FA04E" stroke="#3B7030" stroke-width="2"/><path d="M-9 -4V4M-3 -6V6M3 -6V6M9 -4V4" stroke="#3B7030" stroke-width="1.6"/></g>`;
+const TEKEN={
+cel:{naam:"Plantencel",par:"2.3",hoogte:340,delen:[
+ {id:"wand",n:"Celwand",l:"de",x:24,y:44,naar:[108,58],q:"Welk deel is het stevige laagje om een plantencel?",w:"geeft de cel stevigheid"},
+ {id:"membraan",n:"Celmembraan",l:"het",x:24,y:170,naar:[93,170],q:"Welk deel is een dun vliesje om het celplasma?",w:"is een dun vliesje"},
+ {id:"kern",n:"Celkern",l:"de",x:24,y:296,naar:[146,232],q:"Welk deel regelt alles wat er in de cel gebeurt?",w:"regelt wat er in de cel gebeurt"},
+ {id:"korrel",n:"Bladgroenkorrel",l:"de",x:376,y:44,naar:[262,66],q:"In welk deel vindt fotosynthese plaats?",w:"is de plek voor fotosynthese"},
+ {id:"vacuole",n:"Vacuole",l:"de",x:376,y:170,naar:[252,160],q:"Welk deel is een blaasje gevuld met vocht?",w:"is gevuld met vocht"},
+ {id:"plasma",n:"Celplasma",l:"het",x:376,y:296,naar:[238,262],q:"Welk deel is de dikke vloeistof van water met opgeloste stoffen?",w:"is een dikke vloeistof"}],
+ svg:`<g data-d="wand" class="deel"><path d="${WAND}" fill="#7FB069" stroke="#4C7F3C" stroke-width="3"/></g>
+ <g data-d="membraan" class="deel"><path d="${WAND}" transform="translate(200 170) scale(.895 .915) translate(-200 -170)" fill="#D98A2B"/></g>
+ <g data-d="plasma" class="deel"><path d="${WAND}" transform="translate(200 170) scale(.845 .875) translate(-200 -170)" fill="#EAF3D8"/></g>
+ <g data-d="vacuole" class="deel"><path d="M196 88C244 78 292 118 288 166C286 208 252 226 218 218C190 212 184 186 172 160C160 130 166 96 196 88Z" fill="#A9D3EA" stroke="#5B9CC0" stroke-width="3"/><path d="M206 108C222 100 244 106 256 120" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/></g>
+ <g data-d="kern" class="deel"><circle cx="146" cy="226" r="32" fill="#B9A3D6" stroke="#6E54A0" stroke-width="3"/><circle cx="153" cy="219" r="10" fill="#6E54A0"/></g>
+ <g data-d="korrel" class="deel">${korrel(262,62,12)}${korrel(142,72,-20)}${korrel(130,130,70)}${korrel(276,240,-40)}${korrel(180,284,5)}${korrel(196,60,-4)}</g>`},
+bloem:{naam:"Bloem",par:"6.1",hoogte:360,delen:[
+ {id:"knop",n:"Helmknop",l:"de",x:24,y:44,naar:[142,138],q:"Welk deel zit aan het uiteinde van de meeldraad en maakt stuifmeel?",w:"zit bovenaan de meeldraad"},
+ {id:"kroon",n:"Kroonblad",l:"het",x:24,y:132,naar:[96,142],q:"Welk deel lokt met zijn kleur vaak insecten?",w:"hoort bij de bloemkroon"},
+ {id:"draad",n:"Helmdraad",l:"de",x:24,y:222,naar:[164,216],q:"Welk deel is de steel van een meeldraad?",w:"is de steel van de meeldraad"},
+ {id:"kelk",n:"Kelkblad",l:"het",x:24,y:312,naar:[128,274],q:"Welk deel is vaak groen en hoort bij de bloemkelk?",w:"is vaak groen en hoort bij de bloemkelk"},
+ {id:"stempel",n:"Stempel",l:"de",x:376,y:44,naar:[212,108],q:"Op welk deel komt het stuifmeel terecht bij bestuiving?",w:"neemt het stuifmeel op"},
+ {id:"stijl",n:"Stijl",l:"de",x:376,y:132,naar:[204,166],q:"Welk deel zit tussen de stempel en het vruchtbeginsel?",w:"zit tussen stempel en vruchtbeginsel"},
+ {id:"vrucht",n:"Vruchtbeginsel",l:"het",x:376,y:222,naar:[221,244],q:"In welk deel liggen de zaadbeginsels?",w:"is het dikke deel onderaan de stamper"},
+ {id:"zaad",n:"Zaadbeginsel",l:"het",x:376,y:312,naar:[210,266],q:"In welk deel wordt de eicel gevormd?",w:"bevat de eicel"}],
+ svg:`<rect x="191" y="300" width="18" height="60" fill="#6FA35B"/>
+ <g data-d="kroon" class="deel"><path d="M190 292C112 276 56 192 78 78C136 92 186 190 194 288Z" fill="#EFA3B5" stroke="#C9647D" stroke-width="3"/><path d="M210 292C288 276 344 192 322 78C264 92 214 190 206 288Z" fill="#EFA3B5" stroke="#C9647D" stroke-width="3"/></g>
+ <g data-d="kelk" class="deel"><path d="M192 306C142 308 106 284 98 246C138 252 172 270 194 296Z" fill="#7FB069" stroke="#4C7F3C" stroke-width="3"/><path d="M208 306C258 308 294 284 302 246C262 252 228 270 206 296Z" fill="#7FB069" stroke="#4C7F3C" stroke-width="3"/></g>
+ <g data-d="draad" class="deel"><path d="M190 294C172 250 156 206 148 152M210 294C224 262 238 226 246 196" fill="none" stroke="transparent" stroke-width="22"/><path d="M190 294C172 250 156 206 148 152M210 294C224 262 238 226 246 196" fill="none" stroke="#F7EFC4" stroke-width="7"/><path d="M190 294C172 250 156 206 148 152M210 294C224 262 238 226 246 196" fill="none" stroke="#A88A2E" stroke-width="2"/></g>
+ <g data-d="knop" class="deel"><ellipse cx="147" cy="140" rx="12" ry="20" transform="rotate(-10 147 140)" fill="#F0B62F" stroke="#A87610" stroke-width="3"/><ellipse cx="249" cy="184" rx="12" ry="20" transform="rotate(16 249 184)" fill="#F0B62F" stroke="#A87610" stroke-width="3"/></g>
+ <g data-d="stijl" class="deel"><rect x="193" y="112" width="14" height="110" fill="#C3DC9B" stroke="#6C8F3F" stroke-width="3"/></g>
+ <g data-d="stempel" class="deel"><path d="M178 112C176 98 190 94 200 100C210 94 224 98 222 112C216 122 184 122 178 112Z" fill="#9BBF5F" stroke="#5E7F34" stroke-width="3"/></g>
+ <g data-d="vrucht" class="deel"><path d="M200 212C226 218 236 250 230 276C226 296 214 304 200 304C186 304 174 296 170 276C164 250 174 218 200 212Z" fill="#C3DC9B" stroke="#6C8F3F" stroke-width="3"/><path d="M200 230C214 234 220 252 217 270C214 284 208 290 200 290C192 290 186 284 183 270C180 252 186 234 200 230Z" fill="#EEF6DD"/></g>
+ <g data-d="zaad" class="deel"><g fill="#fff" stroke="#B4632F" stroke-width="3"><ellipse cx="191" cy="258" rx="6.5" ry="9"/><ellipse cx="209" cy="266" rx="6.5" ry="9"/></g><circle cx="191" cy="260" r="2.6" fill="#B4632F"/><circle cx="209" cy="268" r="2.6" fill="#B4632F"/></g>`}};
+function tekening(el,zoeken){let wat="cel",af,mis,nu,rij;
+  function plaat(klik){const T=TEKEN[wat];const w=h("div",{class:"teken"+(zoeken?" zoek":"")});
+    w.innerHTML=`<svg viewBox="0 0 400 ${T.hoogte}" role="img" aria-label="Doorsnede: ${T.naam}">${T.svg}<g pointer-events="none" stroke="#1C3A78" stroke-width="2">${T.delen.map(d=>`<path d="M${d.x} ${d.y}L${d.naar[0]} ${d.naar[1]}"/><circle cx="${d.naar[0]}" cy="${d.naar[1]}" r="4" fill="#1C3A78" stroke="#fff"/>`).join("")}</g></svg>`;
+    T.delen.forEach((d,i)=>w.append(h("button",{type:"button",class:"nr","data-n":d.id,"aria-label":`Nummer ${i+1}`,style:`left:${d.x/4}%;top:${d.y/T.hoogte*100}%`,on:{click:()=>klik(d.id)}},h("span",{},String(i+1)))));
+    w.querySelectorAll("svg [data-d]").forEach(g=>g.addEventListener("click",()=>klik(g.dataset.d)));return w}
+  const keus=()=>h("div",{class:"rij"},Object.keys(TEKEN).map(k=>h("button",{type:"button",class:"knop "+(k===wat?"":"licht"),"aria-pressed":String(k===wat),on:{click(){wat=k;start(true)}}},TEKEN[k].naam)));
+  const deel=id=>TEKEN[wat].delen.find(d=>d.id===id);const nr=id=>TEKEN[wat].delen.findIndex(d=>d.id===id)+1;
+  function start(focus){af=[];mis=new Set;rij=schud(TEKEN[wat].delen.map(d=>d.id));nu=zoeken?rij[0]:TEKEN[wat].delen[0].id;zoeken?zoek():namen();if(focus)naar(el.querySelector("[aria-pressed=true]"))}
+  const merk=(w)=>{w.querySelectorAll(".nr").forEach(b=>{const id=b.dataset.n;b.classList.toggle("af",af.includes(id));b.classList.toggle("nu",!zoeken&&id===nu&&!af.includes(id));if(af.includes(id)){b.firstChild.textContent="✓";b.setAttribute("aria-label",`Nummer ${nr(id)}: ${deel(id).n}, gelukt`)}else if(!zoeken&&id===nu)b.setAttribute("aria-label",`Nummer ${nr(id)}, gekozen`);else b.setAttribute("aria-label",`Nummer ${nr(id)}`)})};
+  function klaar(){const T=TEKEN[wat],goed=T.delen.length-mis.size,ander=wat==="cel"?"bloem":"cel";const o=knop("Nog een keer",()=>start(true));
+    return einde(buffy(),`${goed} van de ${T.delen.length} in één keer`,h("p",{},mis.size?"Let nog even op: "+[...mis].map(i=>deel(i).n.toLowerCase()).join(", ")+".":"Foutloos. Respect."),h("div",{class:"rij",style:"justify-content:center"},o,knop("Doe de "+(ander==="cel"?"plantencel":"bloem"),()=>{wat=ander;start(true)},"licht")))}
+  /* A: naam bij nummer */
+  function namen(){const T=TEKEN[wat];const vraag=h("p",{class:"vraag"}),fb=h("div",{role:"status"}),chips=h("div",{class:"chips",role:"group","aria-label":"Namen"}),lijst=h("ol",{class:"lijst"});
+    const w=plaat(id=>{if(af.includes(id)||af.length===T.delen.length)return;nu=id;zet(fb);teken()});const volg=schud(T.delen);
+    function teken(){merk(w);if(af.length<T.delen.length)vraag.textContent=`Hoe heet nummer ${nr(nu)}?`;
+      zet(chips,volg.filter(d=>!af.includes(d.id)).map(d=>h("button",{type:"button",class:"chip",on:{click:()=>kies(d)}},d.n)));
+      zet(lijst,T.delen.filter(d=>af.includes(d.id)).map(d=>h("li",{},h("b",{},nr(d.id)+" "+d.n)," ",h("span",{class:"stil"},d.w))))}
+    function kies(d){if(d.id===nu){af.push(d.id);if(af.length===T.delen.length){merk(w);teken();const e=klaar();zet(onder,e,lijst);return naar(e.querySelector(".knop"))}
+        zet(fb,terug("goed","Ja!",`${d.l[0].toUpperCase()+d.l.slice(1)} ${d.n.toLowerCase()} ${d.w}.`));const l=T.delen.map(x=>x.id);nu=l.slice(l.indexOf(d.id)+1).concat(l).find(x=>!af.includes(x));teken();naar(vraag)}
+      else{mis.add(nu);zet(fb,terug("fout","Nee.",`${d.l[0].toUpperCase()+d.l.slice(1)} ${d.n.toLowerCase()} ${d.w}. Kijk nog eens naar nummer ${nr(nu)}.`))}}
+    const onder=h("div",{class:"opties"},vraag,chips,fb,lijst);teken();
+    zet(el,keus(),h("p",{class:"stil"},"Tik op een nummer en kies de goede naam."),w,onder)}
+  /* B: deel zoeken */
+  function zoek(){const T=TEKEN[wat];const vraag=h("p",{class:"vraag"}),tel=h("p",{class:"tel"}),fb=h("div",{role:"status"}),onder=h("div",{class:"opties"});let fout=0,wacht=false;
+    const w=plaat(id=>{if(wacht||af.includes(id)&&id!==nu||af.length===T.delen.length)return;w.querySelectorAll(".mis").forEach(x=>x.classList.remove("mis"));w.querySelectorAll(".aan").forEach(x=>x.classList.remove("aan"));
+      if(id===nu)return raak(true);fout++;mis.add(nu);w.querySelector(`.nr[data-n=${id}]`).classList.add("mis");
+      if(fout>=2)return raak(false);zet(fb,terug("fout","Nee.",`Dat is ${deel(id).l} ${deel(id).n.toLowerCase()}. Nog één poging.`))});
+    function raak(ok){wacht=true;af.push(nu);merk(w);w.querySelector(`svg [data-d=${nu}]`).classList.add("aan");const d=deel(nu);
+      zet(fb,terug(ok?"goed":"fout",ok?"Gevonden!":"Hier zat hij.",`Dit is ${d.l} ${d.n.toLowerCase()}, nummer ${nr(nu)}.`));
+      const k=knop(af.length<T.delen.length?"Volgende":"Klaar",()=>{if(af.length===T.delen.length){const e=klaar();zet(onder,e);w.querySelectorAll(".aan,.mis").forEach(x=>x.classList.remove("aan","mis"));vraag.textContent="";tel.textContent="";return naar(e.querySelector(".knop"))}
+        nu=rij[af.length];fout=0;wacht=false;w.querySelectorAll(".aan,.mis").forEach(x=>x.classList.remove("aan","mis"));zet(onder,fb);zet(fb);stel();naar(vraag)});zet(onder,fb,k);naar(k)}
+    function stel(){tel.textContent=`Vraag ${af.length+1} van ${T.delen.length}. Tik in de tekening of op een nummer.`;vraag.textContent=deel(nu).q}
+    stel();merk(w);zet(onder,fb);zet(el,keus(),tel,vraag,w,onder)}
+  start(false)}
+
+/* ---------- 5. digibord ---------- */
+function digibord(el,paneel){const Q=D.bord,L="ABCD";let n=0,stap=0,stem=[],klok=null,eindtijd=0;
+  const STAP=["Denken","Stemmen","Overleggen","Opnieuw stemmen","Uitleg"];
+  const stop=()=>{clearInterval(klok);klok=null};
+  const som=a=>a?a.reduce((x,y)=>x+y,0):0;
+  const goedI=()=>Q[n].options.indexOf(Q[n].answer);
+  const pct=(a,i)=>som(a)?Math.round(a[i]/som(a)*100):0;
+  const kop=()=>h("div",{class:"rij"},h("ol",{class:"stappen groei","aria-label":"Stappen"},STAP.map((s,i)=>h("li",{class:"stap"+(i===stap?" nu":""),"aria-current":i===stap?"step":null},s))),h("span",{class:"tel"},`Vraag ${n+1} van ${Q.length}`));
+  const vraag=()=>h("p",{class:"vraag"},Q[n].question);
+  function rijen(extra,goed){return h("div",{class:"opties"},Q[n].options.map((o,i)=>h("div",{class:"stem"+(goed&&i===goedI()?" goed":"")},h("span",{class:"letter"},L[i]),h("span",{},o,goed&&i===goedI()?h("b",{style:"color:var(--goed-tekst)"}," ✓ goed"):null),extra?extra(i):null)))}
+  function timer(sec,loop=true){const k=h("p",{class:"klok",role:"timer"},String(sec));if(!loop)return k;eindtijd=Date.now()+sec*1000;stop();klok=setInterval(()=>{if(!k.isConnected)return stop();const r=Math.max(0,Math.ceil((eindtijd-Date.now())/1000));k.textContent=r;if(!r){stop();k.textContent="Tijd!";k.setAttribute("role","status")}},250);return k}
+  function ga(s,focus=true){stop();stap=s;[()=>denk(focus),()=>tel(0),overleg,()=>tel(1),uitleg][s]();if(focus)naar(el.querySelector(".vraag,.eind h3"));if(paneel.classList.contains("groot"))paneel.scrollTop=0}
+  function denk(loop){zet(el,kop(),vraag(),rijen(),h("div",{class:"rij"},timer(20,loop),h("p",{class:"stil groei"},"Iedereen denkt zelf na. Nog niks zeggen."),loop?null:knop("Start de klok",()=>ga(0),"licht"),knop("Stemmen",()=>ga(1))))}
+  function tel(r){if(!stem[r])stem[r]=[0,0,0,0];const a=stem[r];const fb=h("p",{class:"stil groei",role:"status"},"Hoeveel handen per letter?");
+    const uits=[];const zetN=(i,d)=>{a[i]=Math.min(40,Math.max(0,a[i]+d));uits[i].textContent=a[i];fb.textContent=`${som(a)} stemmen geteld.`};
+    zet(el,kop(),vraag(),rijen(i=>h("div",{class:"teller"},h("button",{type:"button","aria-label":"Eén minder bij "+L[i],on:{click:()=>zetN(i,-1)}},"−"),uits[i]=h("output",{},String(a[i])),h("button",{type:"button","aria-label":"Eén erbij "+L[i],on:{click:()=>zetN(i,1)}},"+"))),
+      h("div",{class:"rij"},fb,knop("Vul voorbeeldklas in",()=>{Q[n].klas[r].forEach((v,i)=>{a[i]=v;uits[i].textContent=v});fb.textContent=`${som(a)} stemmen geteld.`},"plat"),
+        knop("Verder",()=>{if(!som(a)){fb.textContent="Tel eerst de handen, dan kunnen we verder.";return}ga(r?4:2)})))}
+  function overleg(){const p=pct(stem[0],goedI());const [t,u]=p>70?["De meesten zitten al goed.","Je kunt meteen door naar de uitleg."]:p<30?["Dit is nog lastig.","Geef eerst een korte hint en laat ze dan overleggen."]:["De klas is verdeeld.","Dit is hét moment om te overleggen."];
+    zet(el,kop(),vraag(),rijen(),h("div",{class:"terug"},h("b",{},t)," ",u," ",h("span",{class:"stil"},"(De stand blijft nog geheim.)")),
+      h("div",{class:"rij"},timer(60),h("p",{class:"stil groei"},"Overtuig je buur. Waarom is jouw letter goed?"),knop("Direct naar de uitleg",()=>ga(4),"licht"),knop("Opnieuw stemmen",()=>ga(3))))}
+  function uitleg(){const g=goedI(),a=stem[0],b=som(stem[1])?stem[1]:null;
+    zet(el,kop(),vraag(),rijen(i=>h("div",{class:"balken"},h("div",{class:"bl"},"1e keer",h("i",{style:`--w:${pct(a,i)}%`}),h("b",{},pct(a,i)+"%")),b?h("div",{class:"bl twee-de"},"2e keer",h("i",{style:`--w:${pct(b,i)}%`}),h("b",{},pct(b,i)+"%")):null),true),
+      h("div",{class:"terug goed"},h("b",{},`Het is ${L[g]}.`)," ",Q[n].uitleg,b?` Eerst had ${pct(a,g)}% het goed, na het overleg ${pct(b,g)}%.`:""),
+      h("div",{class:"rij"},h("span",{class:"groei"}),knop(n<Q.length-1?"Volgende vraag":"Klaar",()=>{if(n<Q.length-1){n++;stem=[];ga(0)}else klaar()})))}
+  function klaar(){stop();const o=knop("Opnieuw",()=>{n=0;stem=[];ga(0)});zet(el,einde(buffy(),"Dat was hem, klas!",h("p",{},"Drie vragen, en er is niks opgeslagen. De stemmen zijn nu weg."),o));naar(o)}
+  ga(0,false);return stop}
+
+/* ---------- 6. toetsplan ---------- */
+function toetsplan(el){const P=D.plan;let vg,dagen,dag,gedaan,fout,begin,teller;
+  const beginstand={"2-1":88,"2-2":45,"2-3":72,"2-4":30,"2-5":62,"2-6":10,"2-7":0};
+  const naam=id=>P.find(p=>p.id===id).naam,nr=id=>id.replace("-",".");
+  const datum=d=>{const t=new Date;t.setHours(12);t.setDate(t.getDate()+d);return t.toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"})};
+  function maakPlan(){const over=dagen-dag,oefen=over-1;const uit=Array.from({length:over},()=>[]);uit[over-1]=["mix"];if(oefen<1)return uit;
+    const s=P.map(p=>p.id).sort((a,b)=>vg[a]-vg[b]);const keer=x=>vg[x]<50?3:vg[x]<80?2:1;let v=[];for(let r=1;r<=3;r++)v.push(...s.filter(x=>keer(x)>=r));
+    if(fout.length)v=[...fout,...v.filter((x,i)=>!(fout.includes(x)&&v.indexOf(x)===i))];
+    v=v.slice(0,oefen*2);for(let i=0;i<oefen;i++)uit[i]=[...new Set(v.slice(Math.ceil(i*v.length/oefen),Math.ceil((i+1)*v.length/oefen)))];return uit}
+  const balken=()=>h("ul",{class:"vg","aria-label":"Hoe goed ken je het"},P.map(p=>{const v=vg[p.id];return h("li",{class:v<50?"zwak":v>=80?"sterk":""},h("span",{},nr(p.id)+" "+p.naam),h("i",{style:`--w:${v}%`}),h("b",{},v+"%"))}));
+  function kies(focus){vg={...beginstand};begin={...beginstand};dag=0;gedaan=[];fout=[];teller={};
+    zet(el,h("p",{class:"vraag"},"Toets over hoofdstuk 2, Organen en cellen. Wanneer?"),h("div",{class:"rij"},[4,7,14].map(d=>knop(`Over ${d} dagen`,()=>{dagen=d;plan()},"licht"))),h("p",{class:"tel"},"Zo sta je er nu voor:"),balken(),
+      nep("Voorbeeld: dit is de stand van een verzonnen leerling. In de app komt hij uit de vragen die je al maakte."));if(focus)naar(el.querySelector(".knop"))}
+  function plan(){const pl=maakPlan();const inPlan=new Set(pl.flat());const weg=P.filter(p=>!inPlan.has(p.id)&&!gedaan.some(g=>g.p.includes(p.id)));
+    const lab=x=>x==="mix"?"Alles door elkaar":nr(x)+" "+naam(x);const k=knop("Start vandaag",()=>ronde(pl[0]));
+    zet(el,h("p",{class:"vraag"},dagen-dag===1?"Morgen toets! Nog één rondje.":`Nog ${dagen-dag} dagen. Per dag ongeveer 10 minuten.`),
+      h("div",{class:"rij"},pl[0].length?k:null,knop(pl[0].length?"Dag overslaan":"Vrije dag, ga door",()=>{gedaan.push({d:dag,p:[],t:pl[0].length?"overgeslagen, je plan schuift mee":"vrij"});dag++;dag>=dagen?eind():plan()},pl[0].length?"licht":""),knop("Andere datum",()=>kies(true),"plat")),
+      h("ol",{class:"dagen"},gedaan.map(g=>h("li",{class:"af"},h("span",{},datum(g.d)),h("span",{},g.t))),
+        pl.map((d,i)=>h("li",{class:i===0?"nu":""},h("span",{},i===0?"Vandaag":datum(dag+i)),h("span",{},d.length?d.map(x=>h("span",{style:"display:block"},lab(x))):"Vrij"))),h("li",{class:"toets"},h("span",{},datum(dagen)),h("span",{},"Toets"))),
+      weg.length?h("p",{class:"stil"},`Past er niet meer bij: ${weg.map(p=>nr(p.id)+" "+p.naam).join(", ")}. Die ken je al het best.`):null,
+      h("details",{},h("summary",{style:"cursor:pointer;min-height:44px;padding:9px 0;font-weight:500"},"Hoe goed ken je het nu?"),balken()),
+      nep("Voorbeeld: in de app is het pas morgen als het morgen is. Hier ga je na elke ronde een dag vooruit."));naar(pl[0].length?k:el.querySelector(".knop"))}
+  function pak(id){const p=P.find(x=>x.id===id);teller[id]=(teller[id]??-1)+1;return {...p.vragen[teller[id]%p.vragen.length],par:id}}
+  function ronde(ids){let q;if(ids[0]==="mix"){q=P.map(p=>p.id).sort((a,b)=>vg[a]-vg[b]).slice(0,5).map(pak)}else q=ids.length===1?[pak(ids[0]),pak(ids[0]),pak(ids[0])]:[...ids,...ids].map(pak);
+    let i=0,goed=0;const mis=new Set;
+    function stel(){const v=q[i];const kop=h("p",{class:"vraag"},v.v),onder=h("div",{class:"opties"});
+      zet(el,h("div",{class:"rij"},h("span",{class:"tel groei"},`Vraag ${i+1} van ${q.length}`),h("span",{class:"tel"},nr(v.par)+" "+naam(v.par))),kop,meerkeuze(v.o,v.g,ok=>{vg[v.par]=Math.max(0,Math.min(100,vg[v.par]+(ok?12:-6)));ok?goed++:mis.add(v.par);
+        const k=knop(i<q.length-1?"Volgende":"Klaar voor vandaag",()=>{i++;i<q.length?stel():af()});zet(onder,terug(ok?"goed":"fout",ok?"Goed zo.":"Nog niet.",ok?v.u||"":`Het is: ${v.g.toLowerCase()}. ${mis.has(v.par)&&dagen-dag>2?"Deze paragraaf zet ik morgen vooraan.":""}`),k);naar(k)}),onder);naar(kop)}
+    function af(){gedaan.push({d:dag,p:ids,t:`${goed} van de ${q.length} goed`});fout=[...mis].slice(0,2);dag++;dag>=dagen?eind():plan()}
+    stel()}
+  function eind(){const o=knop("Opnieuw",()=>kies(true));const beter=P.filter(p=>vg[p.id]>begin[p.id]).length,ge=gedaan.filter(g=>g.p.length).length;
+    zet(el,einde(buffy(),"Vandaag is de toets",h("p",{},ge?`Je oefende ${ge} ${ge===1?"dag":"dagen"} en ${beter} ${beter===1?"paragraaf ging":"paragrafen gingen"} omhoog. Rustig lezen, dan komt het goed.`:"Je hebt alle dagen overgeslagen. Dat wordt gokken, bro.")),balken(),h("div",{class:"rij"},o));naar(o)}
+  kies(false)}
+
+/* ---------- kaarten voor Mike ---------- */
+const BRON={dun:["Dunlosky (2013), overzicht van leerstrategieën","https://www.aft.org/ae/fall2013/dunlosky"],dob:["Dobson e.a. (2017)","https://doi.org/10.1002/ase.1668"],cha:["Chase e.a. (2009)","https://purl.stanford.edu/zm369yx3532"],mcl:["McLaren e.a. (2015)","https://doi.org/10.1007/s40593-015-0064-x"],smi:["Smith e.a. (2011)","https://doi.org/10.1187/cbe.10-08-0101"]};
+const a=k=>h("a",{href:BRON[k][1],target:"_blank",rel:"noopener"},BRON[k][0]);
+const F=[
+{id:"kaartenbak",naam:"Kaartenbak",kort:"Begrippen leren met steeds langere pauzes",klus:"Kleine klus, geen AI",
+ intro:"Wat je kent zie je steeds minder vaak, wat je fout hebt komt morgen terug. Speel een stapel uit en spring door de dagen om te zien wat er met de bakjes gebeurt.",
+ v:[["A: omdraaien","Zelf beoordelen",el=>kaartenbak(el,false)],["B: typen","Begrip typen",el=>kaartenbak(el,true)]],
+ info:[["Wat het is","De kernbegrippen per paragraaf als kaartjes. Vier bakjes: morgen, over 3 dagen, over 7 dagen, zit erin."],
+ ["Waarom het helpt",["Ophalen uit je geheugen, verspreid over dagen, werkt beter dan alles op één dag. Studenten die spieren leerden haalden na een week gemiddeld 33,9 punten met verspreid ophalen, tegen 12,9 als ze alles op één dag deden (",a("dob"),"). Dat waren studenten, geen brugklassers."]],
+ ["Moeite","Klein. De begrippen staan al in de database en de controle op typfouten zit al in de app."],["AI-kosten","Niks."],
+ ["Let op","De stand staat in de browser van de leerling. Ander apparaat of gegevens gewist, dan begint hij opnieuw. Loop vooraf wel alle definities na, want fouten slijpen er zo juist in."],
+ ["Mijn keuze","B. Bij omdraaien zeggen leerlingen te snel ‘wist ik’. Typen dwingt ze om het echt op te halen."]]},
+{id:"kevin",naam:"Leg het Kevin uit",kort:"De leerling legt uit, de kikker snapt het niet",klus:"Middelgrote klus, met AI",
+ intro:"Buffy’s beste vriend is loyaal, maar niet heel slim. De leerling is hier de slimste, en dat voelt anders dan een vraag beantwoorden.",
+ v:[["A: gesprek","Kevin vraagt door",kevinGesprek],["B: verboden woorden","Kevin moet raden",kevinTaboe]],
+ info:[["Wat het is","A is een kort gesprek: Kevin stelt domme vragen tot hij drie dingen snapt. B is een raadspel waarbij de makkelijke woorden verboden zijn."],
+ ["Waarom het helpt",["Tweedeklassers die bij biologie een computerfiguur iets moesten leren, staken er meer tijd in en leerden meer dan leerlingen die voor zichzelf leerden. Leerlingen die het moeilijk vonden hadden er het meest aan (",a("cha"),")."]],
+ ["Moeite","Middel. Het gesprek kan via /api/chat, maar Kevin heeft zijn eigen instructie nodig en de AI moet bijhouden welke punten al uitgelegd zijn."],
+ ["AI-kosten",["Rond een halve dollarcent per gesprek, dus zo’n 15 cent voor een klas van 30.",h("small",{},"Schatting: 6 beurten van 1.800 tokens erin en 80 eruit, met de OpenRouter-prijs van je huidige model op 21 december 2026.")]],
+ ["Let op","Leerlingen typen vrij, dus Buffy’s veiligheidsregels (geen persoonlijke gegevens, doorverwijzen bij zorgen) moeten ook voor Kevin gelden. En Kevin mag nooit meegaan in een foute uitleg. Dat moet je echt testen."],
+ ["Mijn keuze","A. Daar moet een leerling in hele zinnen uitleggen. B is leuk als afsluiter van de les."]]},
+{id:"fout",naam:"Fout van Buffy",kort:"Eén zin is onzin. Vind hem.",klus:"Kleine klus, AI alleen vooraf",
+ intro:"Buffy vertelt met volle overtuiging iets dat niet klopt. De leerling betrapt hem en verbetert het.",
+ v:[["A: verhaal","Zoek de foute zin",foutVerhaal],["B: nakijken","Jij bent de docent",nakijken]],
+ info:[["Wat het is","A is een verhaaltje van vijf zinnen met één fout erin. Bij B kijkt de leerling een toets van Buffy na en geeft hem een cijfer."],
+ ["Waarom het helpt",["Wie een fout moet vinden en verbeteren, onthoudt het langer. Bij 390 leerlingen van de middle school was er direct na de les geen verschil, maar een week later scoorden ze hoger dan de groep die gewoon sommen maakte (",a("mcl"),"). Dat ging over kommagetallen, niet over biologie."]],
+ ["Moeite","Klein voor B, die gebruikt de vragen die er al zijn. A vraagt per paragraaf een paar nieuwe verhalen."],
+ ["AI-kosten","Bij gebruik niks. Drie verhalen laten schrijven voor alle 42 paragrafen kost eenmalig rond de 20 dollarcent."],
+ ["Let op","Laat de AI dit niet live verzinnen. Een ‘fout’ die toch klopt, of een tweede fout die niemand zag, leert ze iets verkeerds aan. Jij leest de verhalen een keer na."],
+ ["Mijn keuze","A, omdat de fout daar tussen kloppende zinnen verstopt zit."]]},
+{id:"tekening",naam:"Benoem de tekening",kort:"Onderdelen van een cel en een bloem",klus:"Middelgrote klus, geen AI",
+ intro:"Op de toets krijgen ze een tekening met nummers. Hier oefenen ze precies dat.",
+ v:[["A: naam kiezen","Welke naam hoort erbij?",el=>tekening(el,false)],["B: aanwijzen","Buffy geeft de functie",el=>tekening(el,true)]],
+ info:[["Wat het is","Een doorsnede met nummers. Bij A zet je de naam erbij, bij B krijg je de functie en wijs je het deel aan."],
+ ["Waarom het helpt",["Ook dit is ophalen uit je geheugen, en dat hoort bij de sterkste leerstrategieën (",a("dun"),"). Onderzoek naar precies deze werkvorm heb ik niet gevonden."]],
+ ["Moeite","Middel. Het spel is klein, maar elke tekening kost werk. Na cel en bloem liggen oog, oor, gewricht en skelet voor de hand."],["AI-kosten","Niks."],
+ ["Let op","Tekeningen moeten kloppen en eigen werk zijn, dus niet overnemen uit het boek. Alles werkt ook met het toetsenbord, via de nummers."],
+ ["Mijn keuze","B. Die vraagt naar functie én plaats."]]},
+{id:"digibord",naam:"Digibord met Buffy",kort:"Stemmen, overleggen, opnieuw stemmen",klus:"Middelgrote klus, geen AI",
+ intro:"Voor in jouw les. Leerlingen steken vingers op, jij tikt de aantallen in. Niemand heeft een telefoon nodig. Met ‘Groot scherm’ vult hij het hele bord.",
+ v:[["","",digibord]],
+ info:[["Wat het is","Een meerkeuzevraag in vijf stappen: denken, stemmen, overleggen, opnieuw stemmen, uitleg. Je ziet daarna wat het overleg opleverde."],
+ ["Waarom het helpt",["Eerst overleggen met een klasgenoot en daarna uitleg van de docent werkte beter dan een van de twee alleen (",a("smi"),"). Dat was onderzoek bij studenten genetica."]],
+ ["Moeite","Middel. De vragen zijn er al. Nieuw zijn een eigen pagina en het kiezen van vragen die echt twijfel oproepen."],["AI-kosten","Niks."],
+ ["Let op","Er wordt niets opgeslagen en er staan geen namen op het bord. De app laat pas na de tweede stemming zien wat goed is."]]},
+{id:"toetsplan",naam:"Toetsplan",kort:"Tien minuten per dag tot de toets",klus:"Grote klus, geen AI",
+ intro:"De leerling kiest een datum en krijgt een plan dat begint bij de zwakke plekken. Sla een dag over of maak een fout, en het plan past zich aan.",
+ v:[["","",toetsplan]],
+ info:[["Wat het is","Een dagplanning per hoofdstuk op basis van gemaakte vragen. Zwakke paragrafen komen drie keer terug, sterke één keer, en de laatste dag gaat alles door elkaar."],
+ ["Waarom het helpt",["Leren verspreiden over dagen is een van de twee sterkste strategieën, en juist jonge leerlingen hebben hulp nodig om zo’n planning te maken (",a("dun"),")."]],
+ ["Moeite","Groot. Hij heeft betrouwbare voortgang nodig, en die telt nu alleen goed en fout per vraag. Bouw eerst de kaartenbak, dan is de helft er al."],["AI-kosten","Niks."],
+ ["Let op","Toetsdatum en stand blijven op het apparaat. Geen herinnering per mail of melding, want dan heb je gegevens en toestemming nodig."]]}];
+
+const SLEUTEL="buffy-functielab";let keuze={};
+try{const x=JSON.parse(localStorage.getItem(SLEUTEL)||"{}");if(x&&typeof x==="object"&&!Array.isArray(x))keuze=x}catch{}
+keuze.wil=keuze.wil&&typeof keuze.wil==="object"?keuze.wil:{};keuze.noot=typeof keuze.noot==="string"?keuze.noot:"";
+const bewaar=()=>{try{localStorage.setItem(SLEUTEL,JSON.stringify(keuze))}catch{}};
+const ververs=[];
+function tekst(){const ja=F.filter(f=>keuze.wil[f.id]);const nee=F.filter(f=>!keuze.wil[f.id]);
+  return "Mijn keuzes uit het Buffy functielab\n\n"+(ja.length?"Dit wil ik in de app:\n"+ja.map(f=>`- ${f.naam}${f.v.length>1?` (${keuze.wil[f.id]==="AB"?"aanpak A en B allebei":"aanpak "+f.v[keuze.wil[f.id]==="B"?1:0][0].replace(/^./,c=>c.toUpperCase())})`:""}`).join("\n"):"Ik heb nog niets gekozen.")+(ja.length&&nee.length?"\n\nNu niet:\n"+nee.map(f=>"- "+f.naam).join("\n"):"")+(keuze.noot.trim()?"\n\nOpmerking:\n"+keuze.noot.trim():"")}
+const bij=()=>{bewaar();ververs.forEach(f=>f())};
+
+const main=document.getElementById("functies"),index=document.getElementById("index");
+F.forEach(f=>{
+  const ster=h("span",{class:"ster"});index.append(h("a",{href:"#"+f.id},h("b",{},f.naam),h("span",{},f.kort),ster));
+  const spel=h("div",{class:"spel"});const paneel=h("div",{class:"paneel"});let stop=null,nu=0;const kop=h("div",{class:"paneelkop"});
+  const mount=()=>{if(stop)stop();stop=f.v[nu][2](spel,paneel)||null};
+  if(f.v.length>1){const bs=f.v.map((v,i)=>h("button",{type:"button","aria-pressed":String(i===0),on:{click(){if(i===nu)return;nu=i;bs.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));mount()}}},v[0].replace(/^./,c=>c.toUpperCase())));kop.append(h("div",{class:"keus",role:"group","aria-label":"Aanpak"},bs))}
+  else kop.append(h("span",{class:"groei"},"Probeer het zelf"));
+  if(f.id==="digibord"){const g=h("button",{type:"button",class:"knop licht","aria-pressed":"false",on:{click:()=>groot(!paneel.classList.contains("groot"))}},"Groot scherm");
+    const groot=aan=>{paneel.classList.toggle("groot",aan);document.body.style.overflow=aan?"hidden":"";g.textContent=aan?"Sluit groot scherm":"Groot scherm";g.setAttribute("aria-pressed",String(aan));for(let e=paneel;e!==document.body;e=e.parentElement)[...e.parentElement.children].forEach(x=>{if(x!==e&&x.tagName!=="SCRIPT")x.inert=aan});
+      try{if(aan)document.documentElement.requestFullscreen?.()?.catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}
+      if(!aan)g.scrollIntoView({block:"center"})};
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&paneel.classList.contains("groot"))groot(false)});
+    document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&paneel.classList.contains("groot"))groot(false)});kop.append(g)}
+  paneel.append(kop,spel);
+  const wil=h("button",{type:"button",class:"knop","aria-pressed":"false",on:{click(){keuze.wil[f.id]=keuze.wil[f.id]?undefined:standaard();bij()}}});
+  const radios=f.v.length>1?["A","B","AB"].map(x=>h("input",{type:"radio",name:"v-"+f.id,value:x,on:{change(){keuze.wil[f.id]=x;bij()}}})):[];
+  const standaard=()=>f.v.length>1?f.id==="kaartenbak"||f.id==="tekening"?"B":"A":"ja";
+  const veld=f.v.length>1?h("fieldset",{},h("legend",{class:"sr"},"Welke aanpak van "+f.naam),radios.map((r,i)=>h("label",{},r,["Aanpak A","Aanpak B","Allebei"][i]))):null;
+  ververs.push(()=>{const w=keuze.wil[f.id];wil.setAttribute("aria-pressed",String(!!w));wil.textContent=w?"✓ Dit wil ik":"Dit wil ik";ster.textContent=w?"✓ gekozen":"";radios.forEach(r=>r.checked=r.value===w);if(veld)veld.hidden=!w});
+  main.append(h("section",{class:"functie breed",id:f.id,"aria-labelledby":"k-"+f.id},h("header",{},h("h2",{id:"k-"+f.id},f.naam),h("p",{},f.intro)),
+    h("div",{class:"twee"},paneel,h("div",{},h("dl",{class:"info"},h("div",{},h("dt",{class:"sr"},"In het kort"),h("dd",{},h("b",{style:"color:var(--kop);font-weight:600"},f.klus))),f.info.map(([k,v])=>h("div",{},h("dt",{},k),h("dd",{},v)))),h("div",{class:"wil"},wil,veld)))));
+  mount()});
+
+const uit=document.getElementById("uit"),noot=document.getElementById("noot"),meld=document.getElementById("meld");noot.value=keuze.noot;
+noot.addEventListener("input",()=>{keuze.noot=noot.value;bij()});ververs.push(()=>{uit.value=tekst()});
+document.getElementById("kopieer").addEventListener("click",async()=>{let ok=false;try{await navigator.clipboard.writeText(uit.value);ok=true}catch{uit.focus();uit.select();try{ok=document.execCommand("copy")}catch{}}
+  meld.textContent=ok?"Gekopieerd. Plak het in je gesprek met Claude.":"Kopiëren lukte niet. De tekst is geselecteerd, druk op Ctrl+C."});
+document.getElementById("wis").addEventListener("click",()=>{keuze={wil:{},noot:""};noot.value="";meld.textContent="Keuzes gewist.";bij()});
+const WEG=[["Bliksemronde van 60 seconden","Tijdsdruk beloont gokken. Kan later nog als toetje bij de kaartenbak."],["Begrippen slepen en koppelen","Je herkent het antwoord in plaats van het op te halen. Benoem de tekening doet dit beter."],["Zwakke plekken als los overzicht","Zit in het toetsplan. Een lijst met wat je niet kunt, zonder vervolgstap, motiveert niemand."],["Stappen op volgorde zetten","Goede reserve, bijvoorbeeld voor de weg van geluid naar je hersenen. Werkt maar bij een paar paragrafen."],["Begrippenweb tekenen","Leerzaam, maar op een telefoon van 6 inch wordt het gepruts."],["Dagelijks drie vragen","Zit eigenlijk al in de kaartenbak."],["Ranglijst van de klas","Vergelijkt leerlingen en heeft namen nodig. Dat wilden we niet."],["Dagstreak met vlammetje","Straft wie een dag mist. Het toetsplan schuift dan gewoon mee."],["Kleren en skins voor Buffy","Leuk, maar ze oefenen dan voor de hoed."],["Antwoord inspreken","Een stemopname van een kind van 12 naar een AI-dienst sturen is privacygevoelig."],["Foto van je schrift laten nakijken","Daar staan namen op, en soms gezichten. Zelfde bezwaar."],["AI-plaatjes bij de stof","AI maakt biologietekeningen die er goed uitzien en niet kloppen."],["Escaperoom per hoofdstuk","Veel bouwwerk voor iets dat je één keer speelt."],["Herinnering per mail of melding","Dan heb je adressen en toestemming van ouders nodig."]];
+document.getElementById("weg").append(...WEG.map(([k,t])=>h("li",{},h("b",{},k+". "),t)));
+bij();
+/* licht/donker */
+const root=document.documentElement,tk=document.getElementById("thema");const donker=()=>root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+const tl=()=>tk.setAttribute("aria-label",donker()?"Naar licht":"Naar donker");tk.addEventListener("click",()=>{root.dataset.theme=donker()?"light":"dark";tl()});tl();
+</script></body></html>
