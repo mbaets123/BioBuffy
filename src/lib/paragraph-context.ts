@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { stripLinks } from "./links";
 import { supabaseServer } from "./supabase-server";
 
 export interface ParagraphContext {
@@ -33,17 +34,18 @@ export const getParagraphContext = unstable_cache(
     if (goalsRes.error) throw goalsRes.error;
     if (conceptsRes.error) throw conceptsRes.error;
 
+    // Links horen niet in de lesstof voor de AI: zie links.ts
     return {
-      title: paragraphRes.data.title as string,
-      transcript: (paragraphRes.data.transcript as string | null) ?? "",
-      goals: (goalsRes.data ?? []).map((g) => String(g.text).replace(/\*\*/g, "")),
+      title: stripLinks(String(paragraphRes.data.title)),
+      transcript: stripLinks((paragraphRes.data.transcript as string | null) ?? ""),
+      goals: (goalsRes.data ?? []).map((g) => stripLinks(String(g.text).replace(/\*\*/g, ""))),
       concepts: (conceptsRes.data ?? []).map((c) => ({
-        term: String(c.term),
-        definition: (c.definition as string | null) ?? "",
+        term: stripLinks(String(c.term)),
+        definition: stripLinks((c.definition as string | null) ?? ""),
       })),
     };
   },
-  ["paragraph-context"],
+  ["paragraph-context-v2"],
   { revalidate: 300 }
 );
 

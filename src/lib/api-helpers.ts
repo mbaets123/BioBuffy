@@ -4,7 +4,13 @@ import type { NextRequest } from "next/server";
 const PARAGRAPH_ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
 
 /** Een request-body van een leerling is klein; alles daarboven is geen normaal gebruik. */
-const MAX_BODY_BYTES = 60_000;
+export const MAX_BODY_BYTES = 32_000;
+
+/**
+ * De browser stuurt 20 berichten mee, waarvan 10 van Buffy (max_tokens 1000, ± 4 kB). Dat past
+ * hier altijd in; chat-history.ts kapt daarna af op wat er echt naar de AI gaat.
+ */
+export const MAX_CHAT_BODY_BYTES = 64_000;
 
 export function isValidParagraphId(value: unknown): value is string {
   return typeof value === "string" && PARAGRAPH_ID_RE.test(value);
@@ -37,14 +43,32 @@ export function isCrossSiteRequest(req: NextRequest): boolean {
   }
 }
 
-/** Leest de JSON-body. Geeft null bij een te grote, lege of ongeldige body. */
-export async function readJsonBody(req: NextRequest): Promise<Record<string, unknown> | null> {
+/**
+ * Leest de JSON-body. Geeft null bij een te grote, lege of ongeldige body. De grootte telt in
+ * bytes en tijdens het lezen: een verzoek zonder content-length wordt zo ook op tijd gestopt.
+ */
+export async function readJsonBody(
+  req: NextRequest,
+  maxBytes: number = MAX_BODY_BYTES
+): Promise<Record<string, unknown> | null> {
   const declared = Number(req.headers.get("content-length") || 0);
-  if (declared > MAX_BODY_BYTES) return null;
+  if (declared > maxBytes || !req.body) return null;
   try {
-    const text = await req.text();
-    if (text.length > MAX_BODY_BYTES) return null;
-    const parsed: unknown = JSON.parse(text);
+    const reader = req.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    let bytes = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        reader.cancel().catch(() => {});
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    const parsed: unknown = JSON.parse(text + decoder.decode());
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null;
