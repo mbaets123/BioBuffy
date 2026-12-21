@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { normalize, isCloseEnough } from "@/lib/text-utils";
+import { evaluateAnswer, MAX_ANSWER_LENGTH, type Evaluation } from "@/lib/evaluate";
 
 interface AIQuestion {
   type: "multiple-choice" | "fill-in" | "open";
@@ -16,12 +17,6 @@ interface AIQuestion {
   explanation: string;
   feedbackCorrect?: string;
   feedbackWrong?: string;
-}
-
-interface AIEvaluation {
-  score: "goed" | "deels" | "fout";
-  feedback: string;
-  tip: string;
 }
 
 type Phase = "idle" | "picking" | "loading" | "answering" | "feedback";
@@ -76,7 +71,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   const [error, setError] = useState("");
   const [count, setCount] = useState(0);
   const [previousQuestions, setPreviousQuestions] = useState<string[]>([]);
-  const [evaluation, setEvaluation] = useState<AIEvaluation | null>(null);
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [evalFailed, setEvalFailed] = useState(false);
   const [showExample, setShowExample] = useState(false);
@@ -84,21 +79,46 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   const [selectedType, setSelectedType] = useState<QuestionType>("multiple-choice");
   const abortRef = useRef<AbortController | null>(null);
 
-  const startPicking = useCallback(() => {
-    setIntro(randomIntro());
-    setPhase("picking");
-    setError("");
-    // Niets van de vorige vraag laten hangen
+  const evalRef = useRef<AbortController | null>(null);
+
+  // Niets van de vorige vraag laten hangen, ook geen beoordeling die nog onderweg is
+  const clearFeedback = useCallback(() => {
+    evalRef.current?.abort();
     setEvaluation(null);
+    setEvaluating(false);
     setEvalFailed(false);
     setShowExample(false);
     setIsCorrect(false);
   }, []);
 
+  const startPicking = useCallback(() => {
+    setIntro(randomIntro());
+    setPhase("picking");
+    setError("");
+    clearFeedback();
+  }, [clearFeedback]);
+
   // Verlaat de leerling de pagina, dan hoeft de AI geen vraag meer te maken
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    evalRef.current?.abort();
+  }, []);
+
+  // Elk scherm vervangt het vorige: houd de focus erbij, zodat toetsenbord en schermlezer
+  // niet terugvallen naar het begin van de pagina
+  const panelRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    panelRef.current?.focus({ preventScroll: true });
+    panelRef.current?.scrollIntoView({ block: "nearest" });
+  }, [phase]);
 
   async function generateQuestion(questionType: QuestionType) {
+    clearFeedback();
     setPhase("loading");
     setAnswer("");
     setQuestion(null);
@@ -152,28 +172,21 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
       setEvaluating(true);
       setEvaluation(null);
       setEvalFailed(false);
-      let assessed = false;
-      try {
-        const res = await fetch("/api/evaluate-answer", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            question: question.question,
-            correctAnswer: question.answer,
-            studentAnswer: answer,
-            paragraphId,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setEvaluation(data.evaluation);
-          setIsCorrect(data.evaluation.score === "goed");
-          assessed = true;
-        }
-      } catch {
-        // netwerkfout: hieronder eerlijk melden
-      }
-      if (!assessed) {
+      const controller = new AbortController();
+      evalRef.current = controller;
+      const result = await evaluateAnswer(
+        {
+          question: question.question,
+          correctAnswer: question.answer,
+          studentAnswer: answer,
+          paragraphId,
+        },
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
+      if (result.ok) {
+        setEvaluation(result.evaluation);
+      } else {
         // Niet doen alsof het is nagekeken: zeg het, en laat het voorbeeldantwoord meteen zien
         setEvalFailed(true);
         setShowExample(true);
@@ -191,10 +204,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
 
   function handleReset() {
     abortRef.current?.abort();
-    setEvaluation(null);
-    setEvaluating(false);
-    setEvalFailed(false);
-    setShowExample(false);
+    clearFeedback();
     setPhase("idle");
     setQuestion(null);
     setAnswer("");
@@ -225,7 +235,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
           className="group flex items-center gap-2 rounded-full border-2 border-dashed border-gres-yellow/40 bg-gres-yellow/10 px-5 py-3 text-sm font-semibold text-gres-blue transition-all hover:border-gres-yellow hover:bg-gres-yellow/20 hover:shadow-md"
         >
           <span className="text-lg transition-transform group-hover:scale-110">🦬</span>
-          Genereer een nieuwe vraag
+          Maak een nieuwe vraag
         </button>
         {count > 0 && (
           <span className="text-xs text-muted-foreground">
@@ -239,7 +249,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   // Phase: picking — choose difficulty + type in one screen
   if (phase === "picking") {
     return (
-      <div className="mt-6 animate-fade-in">
+      <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
         <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-5">
           {/* Buffy speech bubble */}
           <div className="mb-4 flex items-start gap-3">
@@ -251,7 +261,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
                 {intro}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Kies je niveau en vraagtype, en go!
+                Kies een niveau en een soort vraag, dan bedenk ik er een.
               </p>
             </div>
           </div>
@@ -264,13 +274,14 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
 
           {/* Difficulty level */}
           <div className="mb-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Moeilijkheidsgraad
+            <p className="mb-2 text-sm font-bold">
+              Hoe moeilijk?
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {LEVEL_INFO.map(({ level, label, emoji }) => (
                 <button
                   key={level}
+                  aria-pressed={selectedLevel === level}
                   onClick={() => setSelectedLevel(level)}
                   className={cn(
                     "group rounded-xl border p-3 text-center transition-all active:scale-95",
@@ -279,8 +290,8 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
                       : "bg-card hover:border-gres-blue/30 hover:shadow-sm"
                   )}
                 >
-                  <span className="block text-base text-gres-yellow">{emoji}</span>
-                  <span className="mt-1 block text-xs font-semibold text-foreground">{label}</span>
+                  <span aria-hidden="true" className="block text-base text-gres-yellow">{emoji}</span>
+                  <span className="mt-1 block text-sm font-semibold text-foreground">{label}</span>
                 </button>
               ))}
             </div>
@@ -288,13 +299,14 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
 
           {/* Question type */}
           <div className="mb-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Type vraag
+            <p className="mb-2 text-sm font-bold">
+              Wat voor vraag?
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {TYPE_OPTIONS.map(({ type, label, emoji }) => (
                 <button
                   key={type}
+                  aria-pressed={selectedType === type}
                   onClick={() => setSelectedType(type)}
                   className={cn(
                     "group rounded-xl border p-3 text-center transition-all active:scale-95",
@@ -303,8 +315,8 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
                       : "bg-card hover:border-gres-blue/30 hover:shadow-sm"
                   )}
                 >
-                  <span className="block text-lg">{emoji}</span>
-                  <span className="mt-1 block text-xs font-semibold text-foreground">{label}</span>
+                  <span aria-hidden="true" className="block text-lg">{emoji}</span>
+                  <span className="mt-1 block text-sm font-semibold text-foreground">{label}</span>
                 </button>
               ))}
             </div>
@@ -315,12 +327,12 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
             onClick={() => generateQuestion(selectedType)}
             className="w-full bg-gres-blue hover:bg-gres-blue-light text-white"
           >
-            🦬 Genereer vraag
+            🦬 Maak een vraag
           </Button>
 
           <button
             onClick={handleReset}
-            className="mt-3 w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="mt-2 min-h-11 w-full text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Annuleren
           </button>
@@ -332,7 +344,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   // Phase: loading
   if (phase === "loading") {
     return (
-      <div className="mt-6 animate-fade-in">
+      <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
         <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -352,7 +364,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
             </div>
             <button
               onClick={handleCancelLoading}
-              className="text-xs text-muted-foreground hover:text-red-500 transition-colors shrink-0"
+              className="min-h-11 shrink-0 px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               ✕ Annuleer
             </button>
@@ -365,7 +377,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   // Phase: answering — show the generated question
   if (phase === "answering" && question) {
     return (
-      <div className="mt-6 animate-fade-in">
+      <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
         <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-5">
           {/* Buffy intro */}
           <div className="mb-4 flex items-start gap-3">
@@ -382,28 +394,28 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
           {/* Question card */}
           <div className="rounded-2xl border bg-card p-5">
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                AI Vraag
+              <span className="text-sm font-bold text-muted-foreground">
+                Vraag van Buffy
               </span>
-              <span className="rounded-full bg-gres-yellow/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-gres-blue">
+              <span className="rounded-full bg-gres-yellow/20 px-2.5 py-0.5 text-xs font-semibold text-gres-blue">
                 {question.type === "multiple-choice" && "Meerkeuze"}
-                {question.type === "fill-in" && "Invul"}
-                {question.type === "open" && "Open"}
+                {question.type === "fill-in" && "Invulvraag"}
+                {question.type === "open" && "Open vraag"}
               </span>
             </div>
 
-            <p className="mb-4 text-[15px] font-medium leading-relaxed">
+            <p id="ai-vraag" className="mb-4 text-base font-medium leading-relaxed">
               {question.question}
             </p>
 
             <div className="space-y-3">
               {question.type === "multiple-choice" && question.options && (
-                <RadioGroup value={answer} onValueChange={setAnswer}>
+                <RadioGroup aria-labelledby="ai-vraag" value={answer} onValueChange={setAnswer}>
                   {question.options.map((option, i) => (
                     <label
                       key={i}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-all hover:bg-gres-blue/5",
+                        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-base transition-all hover:bg-gres-blue/5",
                         answer === option && "border-gres-blue bg-gres-blue/5"
                       )}
                     >
@@ -419,7 +431,8 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   placeholder="Typ je antwoord..."
-                  className="text-sm"
+                  aria-labelledby="ai-vraag"
+                  autoComplete="off"
                   onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
                 />
               )}
@@ -429,17 +442,19 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   placeholder="Schrijf je antwoord..."
-                  className="min-h-[80px] text-sm"
+                  aria-labelledby="ai-vraag"
+                  maxLength={MAX_ANSWER_LENGTH}
+                  className="min-h-24"
                 />
               )}
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   onClick={handleSubmit}
                   disabled={!answer.trim()}
                   className="bg-gres-blue hover:bg-gres-blue-light text-white"
                 >
-                  Controleer
+                  {question.type === "open" ? "🦬 Laat Buffy nakijken" : "Controleer"}
                 </Button>
                 <Button
                   onClick={handleReset}
@@ -459,7 +474,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   // Phase: feedback — show result with personalized feedback
   if (phase === "feedback" && question) {
     return (
-      <div className="mt-6 animate-fade-in">
+      <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
         <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-5">
           {/* Buffy feedback */}
           <div className="mb-4 flex items-start gap-3">
@@ -485,7 +500,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
               }
             >
               {question.type === "open" ? (
-                <div className="text-sm font-medium text-foreground">
+                <div role="status" className="text-sm font-medium text-foreground">
                   <p>
                     {evaluating
                       ? "Even kijken naar je antwoord... 🧠"
@@ -511,7 +526,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
 
           {/* Result */}
           <div className="rounded-2xl border bg-card p-5 space-y-3">
-            <p className="text-[15px] font-medium leading-relaxed text-muted-foreground">
+            <p className="text-base font-medium leading-relaxed text-muted-foreground">
               {question.question}
             </p>
 
@@ -520,7 +535,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
               <div className="space-y-3">
                 {/* Jouw antwoord */}
                 <div className="rounded-lg bg-white dark:bg-gray-800 border border-gres-blue/10 p-3">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  <p className="mb-1 text-xs font-bold text-muted-foreground">
                     Jouw antwoord
                   </p>
                   <p className="text-sm text-foreground/80">{answer}</p>
@@ -529,10 +544,11 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
                 {/* Voorbeeldantwoord + uitleg — inklapbaar */}
                 <button
                   onClick={() => setShowExample(!showExample)}
-                  className="flex w-full items-center gap-2 rounded-lg border border-gres-yellow/30 bg-gres-yellow/5 px-3 py-2.5 text-left text-sm font-medium text-gres-blue transition-colors hover:bg-gres-yellow/10"
+                  aria-expanded={showExample}
+                  className="flex w-full items-center min-h-11 gap-2 rounded-lg border border-gres-yellow/30 bg-gres-yellow/5 px-3 py-2.5 text-left text-sm font-medium text-gres-blue transition-colors hover:bg-gres-yellow/10"
                 >
                   <span className={cn("transition-transform text-xs", showExample && "rotate-90")}>▶</span>
-                  Bekijk voorbeeldantwoord & uitleg
+                  Bekijk het voorbeeldantwoord en de uitleg
                 </button>
                 {showExample && (
                   <div className="rounded-xl bg-gres-yellow/10 border border-gres-yellow/20 p-4 space-y-2 animate-fade-in">
@@ -579,24 +595,27 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
             {/* Actions */}
             <div className="flex flex-wrap gap-2 pt-1">
               <Button
-                onClick={startPicking}
+                onClick={() => generateQuestion(selectedType)}
                 className="bg-gres-blue hover:bg-gres-blue-light text-white"
               >
-                🦬 Nog een vraag!
+                🦬 Nog zo&apos;n vraag
+              </Button>
+              <Button onClick={startPicking} variant="outline">
+                Ander niveau
               </Button>
               <Button
                 onClick={handleReset}
                 variant="outline"
                 className="text-muted-foreground"
               >
-                Klaar met oefenen
+                Klaar
               </Button>
             </div>
           </div>
 
           {/* Counter */}
           {count > 0 && (
-            <p className="mt-3 text-center text-xs text-muted-foreground">
+            <p className="mt-3 text-center text-sm text-muted-foreground">
               🦬 {count} extra {count === 1 ? "vraag" : "vragen"} geoefend!
             </p>
           )}
