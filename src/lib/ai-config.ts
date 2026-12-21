@@ -5,21 +5,38 @@
 
 import { isRateLimited } from "./rate-limit";
 
-export const AI_MODEL = "google/gemini-3.5-flash-lite";
+/** Alleen lokaal te vervangen, om modellen te vergelijken met scripts/eval. In productie telt dit niet. */
+const EVAL_MODEL = process.env.NODE_ENV === "production" ? undefined : process.env.EVAL_AI_MODEL;
+
+/** Het model wisselen is alleen deze regel. */
+export const AI_MODEL = EVAL_MODEL || "google/gemini-3.5-flash-lite";
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 /** Na zoveel ms geven we een niet-streamend AI-verzoek op, zodat een leerling niet eindeloos wacht. */
 export const AI_TIMEOUT_MS = 30_000;
 
+/** Een heel chatantwoord duurt normaal een paar seconden; daarna hangt er iets. */
+export const CHAT_TIMEOUT_MS = 60_000;
+
 export const AI_SETTINGS = {
-  chat: { temperature: 0.9, max_tokens: 1000 },
-  generate: { temperature: 0.85, max_tokens: 700 },
-  evaluate: { temperature: 0.3, max_tokens: 300 },
+  // "minimal" = zo min mogelijk nadenken, anders wacht de leerling op het eerste woord
+  chat: { temperature: 0.6, max_tokens: 1000, reasoning: { effort: "minimal" } },
+  // Kort laten nadenken: de denkstappen tellen mee in max_tokens
+  generate: { temperature: 0.8, max_tokens: 2000, reasoning: { effort: "low" } },
+  // Nakijken en controleren moeten elke keer hetzelfde oordeel geven
+  check: { temperature: 0, max_tokens: 1500, reasoning: { effort: "low" } },
+  evaluate: { temperature: 0, max_tokens: 1000, reasoning: { effort: "minimal" } },
 } as const;
 
-/** Max characters of transcript to include in prompts */
-export const TRANSCRIPT_LIMIT = 3000;
+/**
+ * Alleen aanbieders die berichten niet bewaren en er niet op trainen: leerlingen kunnen
+ * ondanks de waarschuwing toch iets persoonlijks typen.
+ */
+export const PROVIDER_PRIVACY = { data_collection: "deny", zdr: true } as const;
+
+/** Max characters of transcript to include in prompts. De langste les is ± 3300 tekens. */
+export const TRANSCRIPT_LIMIT = 4000;
 
 /**
  * Limieten per IP-adres. Een schoolnetwerk is één IP, dus dit is afgestemd op een

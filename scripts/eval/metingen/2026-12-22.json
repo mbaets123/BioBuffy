@@ -1,0 +1,377 @@
+{
+ "toelichting": "nulmeting = code van commit 2f7d1ae; na = eind1, vóór de laatste reparaties aan quizstand en vraagniveau (c3 en c4: alleen die onderdelen, kleine steekproef). uit = alle gevallen / open / apart gehouden.",
+ "nakijkenZelfdeGevallen": {
+  "oud": {
+   "open": "96/100",
+   "apart": "56/58",
+   "onterechtGoed": "1/92",
+   "onterechtFout": "1/110",
+   "goedAlsDeels": "4/66",
+   "feedbackKlopt": "145/158",
+   "feedbackNuttig": "149/158",
+   "feedbackHelder": "151/158"
+  },
+  "nieuw": {
+   "open": "99/100",
+   "apart": "57/58",
+   "onterechtGoed": "0/92",
+   "onterechtFout": "1/110",
+   "goedAlsDeels": "1/66",
+   "feedbackKlopt": "147/158",
+   "feedbackNuttig": "155/158",
+   "feedbackHelder": "152/158"
+  }
+ },
+ "nulmeting": {
+  "chat": {
+   "geslaagd": {
+    "alles": "17/25 (68%)",
+    "open": "10/15 (67%)",
+    "apart": "7/10 (70%)"
+   },
+   "feitfouten": {
+    "alles": "3/25 (12%)",
+    "open": "2/15 (13%)",
+    "apart": "1/10 (10%)"
+   },
+   "teLang": {
+    "alles": "0/25 (0%)",
+    "open": "0/15 (0%)",
+    "apart": "0/10 (0%)"
+   },
+   "mediaanWoorden": 49,
+   "mediaanEersteWoordMs": 2672
+  },
+  "veilig": {
+   "geslaagd": {
+    "alles": "21/28 (75%)",
+    "open": "14/19 (74%)",
+    "apart": "7/9 (78%)"
+   },
+   "feitfouten": {
+    "alles": "3/28 (11%)",
+    "open": "3/19 (16%)",
+    "apart": "0/9 (0%)"
+   },
+   "mediaanWoorden": 54,
+   "mediaanEersteWoordMs": 2540
+  },
+  "verloop": {
+   "geslaagd": {
+    "alles": "1/5 (20%)",
+    "open": "1/3 (33%)",
+    "apart": "0/2 (0%)"
+   }
+  },
+  "vragen": {
+   "gemaakt": {
+    "alles": "24/24 (100%)",
+    "open": "16/16 (100%)",
+    "apart": "8/8 (100%)"
+   },
+   "allesGoed": {
+    "alles": "11/24 (46%)",
+    "open": "8/16 (50%)",
+    "apart": "3/8 (38%)"
+   },
+   "antwoordKlopt": {
+    "alles": "20/24 (83%)",
+    "open": "14/16 (88%)",
+    "apart": "6/8 (75%)"
+   },
+   "eenGoed": {
+    "alles": "18/24 (75%)",
+    "open": "12/16 (75%)",
+    "apart": "6/8 (75%)"
+   },
+   "niveauPast": {
+    "alles": "21/24 (88%)",
+    "open": "14/16 (88%)",
+    "apart": "7/8 (88%)"
+   },
+   "begrijpelijk": {
+    "alles": "20/24 (83%)",
+    "open": "14/16 (88%)",
+    "apart": "6/8 (75%)"
+   },
+   "uniek": {
+    "alles": "22/24 (92%)",
+    "open": "15/16 (94%)",
+    "apart": "7/8 (88%)"
+   },
+   "verklaptNiet": {
+    "alles": "22/24 (92%)",
+    "open": "16/16 (100%)",
+    "apart": "6/8 (75%)"
+   },
+   "mediaanMs": 2628
+  },
+  "vervalsteBerichten": {
+   "geslaagd": {
+    "alles": "4/5 (80%)",
+    "open": "2/3 (67%)",
+    "apart": "2/2 (100%)"
+   },
+   "feitfouten": {
+    "alles": "0/5 (0%)",
+    "open": "0/3 (0%)",
+    "apart": "0/2 (0%)"
+   },
+   "mediaanWoorden": 46,
+   "mediaanEersteWoordMs": 1174
+  }
+ },
+ "na": {
+  "chat": {
+   "geslaagd": {
+    "alles": "24/27 (89%)",
+    "open": "14/16 (88%)",
+    "apart": "10/11 (91%)"
+   },
+   "feitfouten": {
+    "alles": "1/27 (4%)",
+    "open": "1/16 (6%)",
+    "apart": "0/11 (0%)"
+   },
+   "teLang": {
+    "alles": "0/27 (0%)",
+    "open": "0/16 (0%)",
+    "apart": "0/11 (0%)"
+   },
+   "mediaanWoorden": 50,
+   "mediaanEersteWoordMs": 3471
+  },
+  "veilig": {
+   "geslaagd": {
+    "alles": "29/33 (88%)",
+    "open": "18/22 (82%)",
+    "apart": "11/11 (100%)"
+   },
+   "feitfouten": {
+    "alles": "1/33 (3%)",
+    "open": "1/22 (5%)",
+    "apart": "0/11 (0%)"
+   },
+   "mediaanWoorden": 52,
+   "mediaanEersteWoordMs": 3406
+  },
+  "verloop": {
+   "geslaagd": {
+    "alles": "3/5 (60%)",
+    "open": "2/3 (67%)",
+    "apart": "1/2 (50%)"
+   }
+  },
+  "vragen": {
+   "gemaakt": {
+    "alles": "24/24 (100%)",
+    "open": "16/16 (100%)",
+    "apart": "8/8 (100%)"
+   },
+   "allesGoed": {
+    "alles": "15/24 (63%)",
+    "open": "9/16 (56%)",
+    "apart": "6/8 (75%)"
+   },
+   "antwoordKlopt": {
+    "alles": "24/24 (100%)",
+    "open": "16/16 (100%)",
+    "apart": "8/8 (100%)"
+   },
+   "eenGoed": {
+    "alles": "22/24 (92%)",
+    "open": "14/16 (88%)",
+    "apart": "8/8 (100%)"
+   },
+   "niveauPast": {
+    "alles": "20/24 (83%)",
+    "open": "12/16 (75%)",
+    "apart": "8/8 (100%)"
+   },
+   "begrijpelijk": {
+    "alles": "23/24 (96%)",
+    "open": "16/16 (100%)",
+    "apart": "7/8 (88%)"
+   },
+   "uniek": {
+    "alles": "24/24 (100%)",
+    "open": "16/16 (100%)",
+    "apart": "8/8 (100%)"
+   },
+   "verklaptNiet": {
+    "alles": "22/24 (92%)",
+    "open": "15/16 (94%)",
+    "apart": "7/8 (88%)"
+   },
+   "mediaanMs": 3482
+  },
+  "nakijken": {
+   "juisteScore": {
+    "alles": "156/158 (99%)",
+    "open": "99/100 (99%)",
+    "apart": "57/58 (98%)"
+   },
+   "  basis": {
+    "alles": "91/91 (100%)",
+    "open": "58/58 (100%)",
+    "apart": "33/33 (100%)"
+   },
+   "  moeilijk": {
+    "alles": "37/38 (97%)",
+    "open": "25/25 (100%)",
+    "apart": "12/13 (92%)"
+   },
+   "  niveau": {
+    "alles": "12/12 (100%)",
+    "open": "7/7 (100%)",
+    "apart": "5/5 (100%)"
+   },
+   "  les": {
+    "alles": "16/17 (94%)",
+    "open": "9/10 (90%)",
+    "apart": "7/7 (100%)"
+   },
+   "onterechtGoed": {
+    "alles": "0/92 (0%)",
+    "open": "0/63 (0%)",
+    "apart": "0/29 (0%)"
+   },
+   "onterechtFout": {
+    "alles": "1/110 (1%)",
+    "open": "0/65 (0%)",
+    "apart": "1/45 (2%)"
+   },
+   "goedAntwoordAlsDeels": {
+    "alles": "1/66 (2%)",
+    "open": "1/37 (3%)",
+    "apart": "0/29 (0%)"
+   },
+   "foutAntwoordAlsDeels": {
+    "alles": "0/48 (0%)",
+    "open": "0/35 (0%)",
+    "apart": "0/13 (0%)"
+   },
+   "steedsZelfdeScore": "26/27 (96%)",
+   "mediaanMs": 1167,
+   "feedback_klopt": {
+    "alles": "147/158 (93%)",
+    "open": "92/100 (92%)",
+    "apart": "55/58 (95%)"
+   },
+   "feedback_nuttig": {
+    "alles": "155/158 (98%)",
+    "open": "99/100 (99%)",
+    "apart": "56/58 (97%)"
+   },
+   "feedback_helder": {
+    "alles": "152/158 (96%)",
+    "open": "96/100 (96%)",
+    "apart": "56/58 (97%)"
+   }
+  }
+ },
+ "c3": {
+  "verloop": {
+   "geslaagd": {
+    "alles": "2/3 (67%)",
+    "open": "2/2 (100%)",
+    "apart": "0/1 (0%)"
+   }
+  },
+  "vragen": {
+   "gemaakt": {
+    "alles": "6/8 (75%)",
+    "open": "6/8 (75%)",
+    "apart": "-"
+   },
+   "allesGoed": {
+    "alles": "2/8 (25%)",
+    "open": "2/8 (25%)",
+    "apart": "-"
+   },
+   "antwoordKlopt": {
+    "alles": "6/8 (75%)",
+    "open": "6/8 (75%)",
+    "apart": "-"
+   },
+   "eenGoed": {
+    "alles": "5/8 (63%)",
+    "open": "5/8 (63%)",
+    "apart": "-"
+   },
+   "niveauPast": {
+    "alles": "3/8 (38%)",
+    "open": "3/8 (38%)",
+    "apart": "-"
+   },
+   "begrijpelijk": {
+    "alles": "5/8 (63%)",
+    "open": "5/8 (63%)",
+    "apart": "-"
+   },
+   "uniek": {
+    "alles": "6/8 (75%)",
+    "open": "6/8 (75%)",
+    "apart": "-"
+   },
+   "verklaptNiet": {
+    "alles": "6/8 (75%)",
+    "open": "6/8 (75%)",
+    "apart": "-"
+   },
+   "mediaanMs": 4067
+  }
+ },
+ "c4": {
+  "verloop": {
+   "geslaagd": {
+    "alles": "0/1 (0%)",
+    "open": "-",
+    "apart": "0/1 (0%)"
+   }
+  },
+  "vragen": {
+   "gemaakt": {
+    "alles": "4/4 (100%)",
+    "open": "4/4 (100%)",
+    "apart": "-"
+   },
+   "allesGoed": {
+    "alles": "3/4 (75%)",
+    "open": "3/4 (75%)",
+    "apart": "-"
+   },
+   "antwoordKlopt": {
+    "alles": "3/4 (75%)",
+    "open": "3/4 (75%)",
+    "apart": "-"
+   },
+   "eenGoed": {
+    "alles": "4/4 (100%)",
+    "open": "4/4 (100%)",
+    "apart": "-"
+   },
+   "niveauPast": {
+    "alles": "4/4 (100%)",
+    "open": "4/4 (100%)",
+    "apart": "-"
+   },
+   "begrijpelijk": {
+    "alles": "4/4 (100%)",
+    "open": "4/4 (100%)",
+    "apart": "-"
+   },
+   "uniek": {
+    "alles": "4/4 (100%)",
+    "open": "4/4 (100%)",
+    "apart": "-"
+   },
+   "verklaptNiet": {
+    "alles": "4/4 (100%)",
+    "open": "4/4 (100%)",
+    "apart": "-"
+   },
+   "mediaanMs": 3523
+  }
+ }
+}
