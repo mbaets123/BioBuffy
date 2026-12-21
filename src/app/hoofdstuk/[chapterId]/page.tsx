@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/ca
 import { getChapter } from "@/lib/data";
 import { getChapterColors } from "@/lib/chapter-colors";
 import { getChapterQuestions } from "@/lib/questions";
+import { ProgressLabel } from "@/components/chapter/ProgressLabel";
 import { ChapterToetsSection } from "@/components/questions/ChapterToetsSection";
 
 interface ChapterPageProps {
@@ -36,13 +37,13 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
           style={{ backgroundImage: `url('/chapters/${chapter.order}.jpg')` }}
         />
         <div className={`absolute inset-0 ${colors.banner}`} />
-        <div className="absolute right-10 top-6 text-[120px] opacity-10 select-none">
+        <div aria-hidden="true" className="absolute right-10 top-6 text-[120px] opacity-10 select-none">
           {chapter.icon}
         </div>
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
           <Link
             href="/"
-            className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sm text-white/80 backdrop-blur transition hover:bg-white/20"
+            className="mb-4 inline-flex items-center min-h-11 gap-1.5 rounded-full bg-black/30 px-4 text-sm font-medium text-white backdrop-blur transition hover:bg-black/40"
           >
             ← Alle hoofdstukken
           </Link>
@@ -55,11 +56,6 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
 
       {/* Paragraph grid */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="h-1 w-8 rounded-full bg-gres-yellow" />
-          <h2 className="text-lg font-semibold">Paragrafen</h2>
-        </div>
-
         <ChapterToetsSection
           questions={chapterQuestions}
           chapterTitle={`Hoofdstuk ${chapter.order}: ${chapter.title}`}
@@ -69,6 +65,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
             <Link
               key={paragraph.id}
               href={`/hoofdstuk/${chapter.id}/${paragraph.id}`}
+              className="rounded-xl"
             >
               <Card
                 className={`group relative h-full overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${
@@ -94,7 +91,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
                       {chapter.order}.{paragraph.order}
                     </div>
                     {paragraph.isExtra && (
-                      <span className="rounded-full bg-gres-blue/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gres-blue">
+                      <span className="rounded-full bg-gres-blue/10 px-2.5 py-0.5 text-xs font-bold text-gres-blue">
                         Extra
                       </span>
                     )}
@@ -108,9 +105,15 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
                     {paragraph.concepts.length} begrip
                     {paragraph.concepts.length !== 1 && "pen"}
                   </CardDescription>
-                  <span className="mt-3 inline-flex text-xs font-medium text-gres-blue/50 transition-colors group-hover:text-gres-blue">
+                  <span className="mt-3 inline-flex text-sm font-semibold text-gres-blue">
                     Start leren →
                   </span>
+                  <ProgressLabel
+                    paragraphs={[{
+                      id: paragraph.id,
+                      total: chapterQuestions.filter((q) => q.paragraphId === paragraph.id).length,
+                    }]}
+                  />
                 </CardHeader>
               </Card>
             </Link>

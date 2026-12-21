@@ -2,15 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ParagraphSidebar } from "@/components/paragraph/ParagraphSidebar";
+import { RememberParagraph } from "@/components/paragraph/RememberParagraph";
 import { Separator } from "@/components/ui/separator";
 import { QuestionSection } from "@/components/questions/QuestionSection";
 import { AIBuddyChat } from "@/components/ai/AIBuddyChat";
 import { HighlightText } from "@/components/ui/highlight-text";
-import { ConceptChip } from "@/components/ui/ConceptChip";
+import { ConceptChips } from "@/components/ui/ConceptChip";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { getParagraph } from "@/lib/data";
 import { getQuestions } from "@/lib/questions";
 import { getYouTubeId } from "@/lib/youtube";
+
+// Alleen eigen bestanden: wie de database weet te vervalsen, kan leerlingen zo geen
+// download of afbeelding van een andere site voorschotelen.
+const SLIDE_URL = /^\/slides\/[\w-]+\.pptx$/;
+const INFOGRAPHIC_PATH = "/infographics/";
 
 interface ParagraphPageProps {
   params: Promise<{ chapterId: string; paragraphId: string }>;
@@ -34,71 +40,77 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
 
   const { chapter, paragraph } = result;
   const videoId = getYouTubeId(paragraph.videoUrl);
+  const slideUrl = SLIDE_URL.test(paragraph.slideUrl ?? "") ? paragraph.slideUrl : null;
+  const infographicUrl = paragraph.infographicUrl.startsWith(INFOGRAPHIC_PATH) ? paragraph.infographicUrl : null;
+
+  const currentIndex = chapter.paragraphs.findIndex((p) => p.id === paragraph.id);
+  const prev = chapter.paragraphs[currentIndex - 1];
+  const next = chapter.paragraphs[currentIndex + 1];
+  const navLink = "group inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border bg-card px-3 text-sm font-semibold text-gres-blue transition-all hover:shadow-sm";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6 md:pb-8">
-        {/* Sidebar - altijd fixed, zweeft over de content */}
-        <div className="fixed bottom-4 right-4 z-40 md:top-20 md:bottom-auto">
-          <ParagraphSidebar chapter={chapter} />
-        </div>
-
-        {/* Main content */}
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        <RememberParagraph paragraphId={paragraph.id} />
         <div className="space-y-8">
           {/* Navigatie + Page title */}
           <div>
-            {(() => {
-              const currentIndex = chapter.paragraphs.findIndex((p) => p.id === paragraph.id);
-              const prev = currentIndex > 0 ? chapter.paragraphs[currentIndex - 1] : null;
-              const next = currentIndex < chapter.paragraphs.length - 1 ? chapter.paragraphs[currentIndex + 1] : null;
-
-              return (
-                <div className="mb-4 flex items-center justify-between">
-                  {prev ? (
-                    <Link
-                      href={`/hoofdstuk/${chapter.id}/${prev.id}`}
-                      className="group inline-flex items-center gap-2 rounded-xl border border-gres-blue/15 bg-card px-3 py-2 text-xs transition-all hover:shadow-sm hover:border-gres-blue/30"
-                    >
-                      <span className="text-muted-foreground">←</span>
-                      <span className="font-semibold text-gres-blue group-hover:text-gres-blue-light">
-                        {chapter.order}.{prev.order} {prev.title}
-                      </span>
-                    </Link>
-                  ) : (
-                    <div />
-                  )}
-                  {next ? (
-                    <Link
-                      href={`/hoofdstuk/${chapter.id}/${next.id}`}
-                      className="group inline-flex items-center gap-2 rounded-xl border border-gres-yellow/25 bg-gres-yellow/5 px-3 py-2 text-xs transition-all hover:shadow-sm hover:border-gres-yellow/40"
-                    >
-                      <span className="font-semibold text-gres-blue group-hover:text-gres-blue-light">
-                        {chapter.order}.{next.order} {next.title}
-                      </span>
-                      <span className="text-muted-foreground">→</span>
-                    </Link>
-                  ) : (
-                    <Link
-                      href={`/hoofdstuk/${chapter.id}`}
-                      className="group inline-flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-800 px-3 py-2 text-xs transition-all hover:shadow-sm hover:border-green-300"
-                    >
-                      <span className="font-semibold text-green-700 dark:text-green-400 group-hover:text-green-800 dark:group-hover:text-green-300">
-                        Terug naar overzicht
-                      </span>
-                      <span>✅</span>
-                    </Link>
-                  )}
-                </div>
-              );
-            })()}
-            <div className="mb-1 flex items-center gap-2">
-              <span className="font-heading text-2xl text-gres-yellow">
+            {/* relative: het paragrafenmenu klapt onder deze rij uit */}
+            <div className="relative mb-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <div className="min-w-0">
+                {prev && (
+                  <Link
+                    href={`/hoofdstuk/${chapter.id}/${prev.id}`}
+                    aria-label={`Vorige paragraaf: ${chapter.order}.${prev.order} ${prev.title}`}
+                    className={`${navLink} max-w-full border-gres-blue/15 hover:border-gres-blue/30`}
+                  >
+                    <span aria-hidden="true">←</span>
+                    <span className="truncate">
+                      {chapter.order}.{prev.order}
+                      <span className="hidden md:inline"> {prev.title}</span>
+                    </span>
+                  </Link>
+                )}
+              </div>
+              <ParagraphSidebar chapter={chapter} />
+              <div className="flex min-w-0 justify-end">
+                {next && (
+                  <Link
+                    href={`/hoofdstuk/${chapter.id}/${next.id}`}
+                    aria-label={`Volgende paragraaf: ${chapter.order}.${next.order} ${next.title}`}
+                    className={`${navLink} max-w-full border-gres-yellow/40 hover:border-gres-yellow`}
+                  >
+                    <span className="truncate">
+                      {chapter.order}.{next.order}
+                      <span className="hidden md:inline"> {next.title}</span>
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+            <h1 className="flex items-center gap-3 font-heading text-2xl tracking-wide text-gres-blue sm:text-3xl">
+              <span className="shrink-0 rounded-xl bg-gres-yellow/30 px-3 py-1.5 text-xl">
                 {chapter.order}.{paragraph.order}
               </span>
-              <div className="h-0.5 w-6 rounded-full bg-gres-yellow" />
-            </div>
-            <h1 className="font-heading text-2xl tracking-wide text-gres-blue sm:text-3xl">
               {paragraph.title}
             </h1>
+            {/* De pagina is op een telefoon vijf schermen lang: spring direct naar wat je zoekt */}
+            <nav aria-label="Op deze pagina" className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {[
+                { href: "#video", label: "🎬 Video" },
+                { href: "#samenvatting", label: "🖼️ Samenvatting" },
+                { href: "#buffy", label: "🦬 Vraag Buffy" },
+                { href: "#oefenen", label: "✏️ Oefenen" },
+              ].map(({ href, label }) => (
+                <a
+                  key={href}
+                  href={href}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-gres-blue/10 px-4 text-sm font-semibold text-gres-blue transition-colors hover:bg-gres-blue/20"
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
           </div>
 
           {/* Leerdoelen & Begrippen — volle breedte */}
@@ -133,11 +145,7 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
                     Kernbegrippen
                   </h2>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {paragraph.concepts.map((concept, i) => (
-                    <ConceptChip key={i} term={concept.term} definition={concept.definition} />
-                  ))}
-                </div>
+                <ConceptChips concepts={paragraph.concepts} />
               </div>
             </div>
           </section>
@@ -149,12 +157,12 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
             <div className="space-y-6">
 
               {/* Video */}
-              <div className="overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm">
+              <div id="video" className="overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm">
                 <div className="flex items-center gap-2 border-b border-gres-yellow/20 bg-gres-yellow/10 px-5 py-3">
-                  <span>🎬</span>
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
+                  <span aria-hidden="true">🎬</span>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
                     Videoles
-                  </h3>
+                  </h2>
                 </div>
                 <div className="p-4">
                   {videoId ? (
@@ -184,17 +192,17 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
               </div>
 
               {/* Infographic */}
-              <div className="overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm">
+              <div id="samenvatting" className="overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm">
                 <div className="flex items-center gap-2 border-b border-gres-yellow/20 bg-gres-yellow/10 px-5 py-3">
-                  <span>🖼️</span>
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
+                  <span aria-hidden="true">🖼️</span>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
                     Samenvatting
-                  </h3>
+                  </h2>
                 </div>
                 <div className="p-4 flex items-center justify-center">
-                  {paragraph.infographicUrl ? (
+                  {infographicUrl ? (
                     <ImageLightbox
-                      src={paragraph.infographicUrl}
+                      src={infographicUrl}
                       alt={`Samenvatting ${paragraph.title}`}
                     />
                   ) : (
@@ -209,43 +217,27 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
                   )}
                 </div>
               </div>
-            </div>
-
-            {/* Rechterkolom: AI chat + slides */}
-            <div className="flex flex-col h-full">
-            <div className="flex flex-col gap-4 h-full">
-
-              {/* AI Buddy */}
-              <div className="overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm flex flex-col flex-1 min-h-[500px]">
-                <div className="flex items-center gap-2 border-b border-gres-yellow/20 bg-gres-yellow/10 px-4 py-3">
-                  <span>🦬</span>
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
-                    Buffy
-                  </h3>
-                </div>
-                <AIBuddyChat paragraphId={paragraphId} />
-              </div>
 
               {/* Slides */}
               <div className="overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm">
                 <div className="flex items-center gap-2 border-b border-gres-yellow/20 bg-gres-yellow/10 px-4 py-3">
-                  <span>📊</span>
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
+                  <span aria-hidden="true">📊</span>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
                     Slides
-                  </h3>
+                  </h2>
                 </div>
                 <div className="flex items-center gap-4 p-4">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gres-yellow/20 to-green-400/10 text-xl shadow-md">
                     🦬
                   </div>
-                  <p className="flex-1 text-xs text-muted-foreground leading-relaxed">
-                    Als de docent deze PowerPoint tijdens de les heeft uitgelegd, kun je hem hier downloaden en op je gemak bekijken.
+                  <p className="flex-1 text-sm text-muted-foreground leading-relaxed">
+                    De PowerPoint uit de les, om rustig terug te kijken.
                   </p>
-                  {paragraph.slideUrl ? (
+                  {slideUrl ? (
                     <a
-                      href={paragraph.slideUrl}
+                      href={slideUrl}
                       download
-                      className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-gres-blue px-3 py-2 text-xs font-semibold text-white shadow-md transition-all hover:bg-gres-blue-light hover:shadow-lg active:scale-95"
+                      className="shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-gres-blue px-4 text-sm font-semibold text-white shadow-md transition-all hover:bg-gres-blue-light hover:shadow-lg active:scale-95"
                     >
                       📥 Download
                     </a>
@@ -257,12 +249,41 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
                 </div>
               </div>
             </div>
+
+            {/* Rechterkolom: Buffy. Nooit hoger dan het scherm, zodat gesprek en invoerveld samen in
+                beeld zijn, en op een breed scherm schuift hij mee met de video en de samenvatting. */}
+            <div>
+              <div id="buffy" className="sticky top-20 flex h-[min(640px,calc(100svh-6rem))] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm">
+                <div className="flex items-center gap-2 border-b border-gres-yellow/20 bg-gres-yellow/10 px-4 py-3">
+                  <span aria-hidden="true">🦬</span>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
+                    Buffy
+                  </h2>
+                </div>
+                <div className="min-h-0 flex-1">
+                  <AIBuddyChat paragraphId={paragraphId} />
+                </div>
+              </div>
             </div>
           </div>
 
           <Separator className="bg-gres-blue/10" />
 
           <QuestionSection questions={questions} paragraphId={paragraphId} />
+
+          {/* Klaar met de vragen: niet terug naar boven hoeven scrollen */}
+          <Link
+            href={next ? `/hoofdstuk/${chapter.id}/${next.id}` : `/hoofdstuk/${chapter.id}`}
+            className="flex min-h-14 items-center justify-between gap-4 rounded-2xl border border-gres-yellow/40 bg-gres-yellow/10 px-5 py-3 font-semibold text-gres-blue transition-all hover:border-gres-yellow hover:shadow-sm"
+          >
+            <span>
+              <span className="block text-xs font-medium text-muted-foreground">
+                {next ? "Volgende paragraaf" : "Dit was de laatste paragraaf"}
+              </span>
+              {next ? `${chapter.order}.${next.order} ${next.title}` : `Naar hoofdstuk ${chapter.order} en de oefentoets`}
+            </span>
+            <span aria-hidden="true" className="text-xl">→</span>
+          </Link>
         </div>
     </div>
   );

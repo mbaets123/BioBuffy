@@ -19,7 +19,7 @@ export function HighlightText({ text }: { text: string }) {
     <span>
       {parts.map((part, i) =>
         part.bold ? (
-          <span key={i} className="font-bold text-gres-yellow">{part.text}</span>
+          <strong key={i} className="rounded bg-gres-yellow/30 px-0.5 font-bold text-gres-blue dark:bg-transparent dark:px-0 dark:text-gres-yellow">{part.text}</strong>
         ) : (
           <span key={i}>{part.text}</span>
         )

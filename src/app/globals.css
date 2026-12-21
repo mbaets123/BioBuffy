@@ -42,6 +42,13 @@
   --color-gres-yellow: var(--gres-yellow);
   --color-gres-blue-light: var(--gres-blue-light);
   --color-gres-yellow-light: var(--gres-yellow-light);
+  /* Blauw als tekst heeft in het donkere thema een lichtere tint nodig dan blauw als vlak.
+     Tailwind kijkt voor text-* eerst naar --text-color-*, dus bg-gres-blue blijft gelijk. */
+  --text-color-gres-blue: var(--gres-blue-text);
+  --text-color-gres-blue-light: var(--gres-blue-text-light);
+  /* Rood als tekst of als vlak onder witte tekst; #E94E5B zelf haalt daar het contrast niet */
+  --color-gres-red: var(--gres-red);
+  --text-color-gres-red: var(--gres-red-text);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -57,6 +64,10 @@
   --gres-yellow: oklch(0.80 0.16 85);
   --gres-blue-light: oklch(0.55 0.10 260);
   --gres-yellow-light: oklch(0.92 0.08 85);
+  --gres-blue-text: var(--gres-blue);
+  --gres-blue-text-light: var(--gres-blue-light);
+  --gres-red: #c23a46;
+  --gres-red-text: #b8323f;
 
   --background: oklch(0.98 0.005 260);
   --foreground: oklch(0.20 0.03 260);
@@ -69,7 +80,7 @@
   --secondary: oklch(0.92 0.08 85);
   --secondary-foreground: oklch(0.25 0.06 260);
   --muted: oklch(0.95 0.01 260);
-  --muted-foreground: oklch(0.50 0.03 260);
+  --muted-foreground: oklch(0.47 0.03 260);
   --accent: oklch(0.80 0.16 85);
   --accent-foreground: oklch(0.20 0.06 260);
   --destructive: oklch(0.577 0.245 27.325);
@@ -97,6 +108,9 @@
   --gres-yellow: oklch(0.80 0.16 85);
   --gres-blue-light: oklch(0.65 0.08 260);
   --gres-yellow-light: oklch(0.70 0.10 85);
+  --gres-blue-text: oklch(0.76 0.09 260);
+  --gres-blue-text-light: oklch(0.84 0.07 260);
+  --gres-red-text: #ff8d97;
 
   --background: oklch(0.14 0.02 260);
   --foreground: oklch(0.90 0.01 260);
@@ -109,7 +123,7 @@
   --secondary: oklch(0.25 0.04 85);
   --secondary-foreground: oklch(0.90 0.05 85);
   --muted: oklch(0.22 0.02 260);
-  --muted-foreground: oklch(0.60 0.02 260);
+  --muted-foreground: oklch(0.72 0.02 260);
   --accent: oklch(0.70 0.12 85);
   --accent-foreground: oklch(0.15 0.04 260);
   --destructive: oklch(0.577 0.245 27.325);
@@ -140,6 +154,12 @@
   }
   html {
     @apply font-sans;
+    /* De kopbalk plakt bovenaan: een sprong naar een kopje mag er niet onder verdwijnen */
+    scroll-padding-top: 5.5rem;
+  }
+  :focus-visible {
+    outline: 3px solid var(--gres-blue-text);
+    outline-offset: 2px;
   }
 }
 
@@ -156,4 +176,18 @@
 
 .animate-fade-in {
   animation: fade-in 0.3s ease-out;
+}
+
+/* Wie op zijn apparaat "minder beweging" aanzet, krijgt geen animaties of overgangen. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }

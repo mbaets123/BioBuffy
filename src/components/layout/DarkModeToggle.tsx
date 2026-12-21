@@ -19,7 +19,7 @@ export function DarkModeToggle() {
   return (
     <button
       onClick={toggle}
-      className="flex h-10 w-10 items-center justify-center rounded-lg bg-gres-blue/10 text-gres-blue transition-all hover:bg-gres-blue/20"
+      className="flex h-11 w-11 items-center justify-center rounded-lg bg-gres-blue/10 text-gres-blue transition-all hover:bg-gres-blue/20"
       aria-label="Wissel tussen licht en donker thema"
       title="Licht of donker thema"
     >

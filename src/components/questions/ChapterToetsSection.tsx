@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ToetsMode } from "./ToetsMode";
+import { ToetsMode, type SavedTestState } from "./ToetsMode";
+import { toetsKey } from "@/lib/progress";
+import { useStoredState } from "@/lib/use-stored-state";
 import type { Question } from "@/types";
 
 interface ChapterToetsSectionProps {
@@ -20,55 +21,54 @@ export function ChapterToetsSection({
   children,
 }: ChapterToetsSectionProps) {
   const [open, setOpen] = useState(false);
+  const [saved] = useStoredState<SavedTestState | null>(toetsKey(chapterTitle), null);
+
+  // Tijdens de toets zijn de paragraafkaarten weg: één misklik erop en je bent je toets uit
+  if (open) {
+    return (
+      <ToetsMode
+        questions={questions}
+        paragraphTitle={chapterTitle}
+        paragraphs={paragraphs}
+        onClose={() => {
+          setOpen(false);
+          // Anders sta je onderaan bij de laatste paragraaf, want de pagina is ineens veel langer
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
 
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {children}
-
-        {/* Toets-modus card — same style as paragraph cards but red */}
-        {questions.length > 0 && (
-          <button
-            onClick={() => setOpen(true)}
-            className="group relative h-full overflow-hidden rounded-2xl border border-[#E94E5B]/25 bg-[#E94E5B]/[0.05] text-left transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-[#E94E5B]/40 hover:bg-[#E94E5B]/[0.08]"
-          >
-            {/* Top colour bar */}
-            <div className="absolute top-0 left-0 h-1 w-full bg-[#E94E5B] opacity-0 transition-opacity group-hover:opacity-100" />
-
-            <CardHeader>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E94E5B]/15 font-heading text-sm text-[#E94E5B]">
-                  🦬
-                </div>
-                <span className="rounded-full bg-[#E94E5B]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E94E5B]">
-                  Toets
-                </span>
-              </div>
-              <CardTitle className="text-base font-semibold text-[#E94E5B]/80 transition-colors group-hover:text-[#E94E5B]">
-                Oefentoets
-              </CardTitle>
-              <CardDescription className="text-sm">
-                {questions.length} vragen · kies paragrafen, niveau en tijdslimiet
-              </CardDescription>
-              <span className="mt-3 inline-flex text-xs font-medium text-[#E94E5B]/50 transition-colors group-hover:text-[#E94E5B]">
-                Start toets →
-              </span>
-            </CardHeader>
-          </button>
-        )}
-      </div>
-
-      {/* ToetsMode expands below the grid when open */}
-      {open && (
-        <div className="mt-5">
-          <ToetsMode
-            questions={questions}
-            paragraphTitle={chapterTitle}
-            paragraphs={paragraphs}
-            onClose={() => setOpen(false)}
-          />
-        </div>
+      {/* Bovenaan, want wie morgen toets heeft zoekt dit en scrolt niet langs zeven paragrafen */}
+      {questions.length > 0 && (
+        <button
+          onClick={() => setOpen(true)}
+          className="group mb-8 flex w-full items-center gap-4 rounded-2xl border border-[#E94E5B]/40 bg-[#E94E5B]/[0.06] px-4 py-4 text-left transition-all duration-300 hover:border-[#E94E5B]/70 hover:bg-[#E94E5B]/10 hover:shadow-lg"
+        >
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E94E5B]/15 text-xl">
+            📝
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-heading text-base text-gres-red">
+              {saved ? "Je toets is nog niet af" : "Oefentoets"}
+            </span>
+            <span className="block text-sm text-muted-foreground">
+              {saved
+                ? `Je was bij vraag ${saved.currentIdx + 1} van ${saved.testQuestions.length}. Ga verder!`
+                : "Heb je een toets? Test jezelf en krijg een cijfer."}
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-xl text-gres-red">→</span>
+        </button>
       )}
+
+      <div className="mb-6 flex items-center gap-3">
+        <div className="h-1 w-8 rounded-full bg-gres-yellow" />
+        <h2 className="text-lg font-semibold">Paragrafen</h2>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </>
   );
 }
