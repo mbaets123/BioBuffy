@@ -45,8 +45,14 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col font-sans">
+        <a
+          href="#inhoud"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-gres-blue focus:px-5 focus:py-3 focus:font-semibold focus:text-white"
+        >
+          Ga naar de inhoud
+        </a>
         <Header />
-        <main className="flex-1">{children}</main>
+        <main id="inhoud" tabIndex={-1} className="flex-1 outline-none">{children}</main>
         <Footer />
       </body>
     </html>
