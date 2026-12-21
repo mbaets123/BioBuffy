@@ -1,8 +1,7 @@
 -- ============================================================
 -- Biologie met Buffy — beveiliging van de database
 -- ============================================================
--- NOG NIET UITGEVOERD. De database stond geparkeerd toen dit bestand werd gemaakt
--- (16 november 2026). Draai dit in de Supabase SQL-editor zodra het project weer
+-- VOOR ZOVER BEKEND NIET UITGEVOERD (laatst bekeken 22 december 2026). Draai dit in de Supabase SQL-editor zodra het project weer
 -- actief is, en vóórdat de site weer live gaat.
 --
 -- Achtergrond: bij de controle op 29 oktober 2026 stonden deze policies in de database:
@@ -20,6 +19,11 @@
 -- De app zelf schrijft nooit naar deze tabel, dus weghalen breekt niets.
 
 DROP POLICY IF EXISTS "Allow update paragraphs" ON public.paragraphs;
+
+-- Tweede slot: ook zonder policy horen deze rollen geen schrijfrechten te hebben.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE
+  ON public.paragraphs, public.chapters, public.concepts, public.learning_goals, public.questions
+  FROM anon, authenticated;
 
 
 -- ------------------------------------------------------------

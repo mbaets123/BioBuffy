@@ -11,34 +11,36 @@ thuis biologie kunnen oefenen. Per paragraaf: videoles, samenvatting, kernbegrip
 oefenvragen op vier niveaus en Buffy, een AI-hulp. Per hoofdstuk een oefentoets met cijfer.
 Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de server.
 
-## Stand op 16 november 2026
+## Stand op 22 december 2026
 
-- **Live-status:** de site staat tijdelijk offline; het Supabase-project is geparkeerd.
-- **Laatste werk:** volledige review van code en gedrag, met reparaties (zie "Afgerond").
-  Het staat op branch `claude/clever-volhard-bc143f`, nog niet op `main`.
-- **Volgende actie:** zie "Voordat de site weer live gaat".
+- **Live-status:** site en database staan aan, met de oude code (`804b0ad`).
+- **Laatste werk:** AI, gebruiksgemak, beveiliging, motion en lesinhoud onder handen genomen. Staat
+  op branch `claude/clever-volhard-bc143f`, niet gepusht.
+- **Volgende actie:** Mike kiest in de labs en neemt de besluiten hieronder.
 
-## Voordat de site weer live gaat
+## Voordat de nieuwe versie live gaat
 
-In deze volgorde. De eerste twee zijn beveiliging en kunnen niet vanuit de code.
-
-1. **Supabase:** project activeren en `supabase-hardening.sql` stap 1 draaien. Zolang dat
-   niet gebeurd is, kan iedereen met de publieke key lesstof en video-links overschrijven.
-2. **OpenRouter:** een bestedingslimiet op de API-key zetten. De rate limiting in de app
-   remt gewoon gebruik, maar houdt geen gerichte aanval tegen (zie "Bekende beperkingen").
-3. **Vercel:** de branch mergen naar `main` en na de deploy op productie controleren:
-   homepage, een paragraaf, één chatbericht, één AI-vraag, een korte oefentoets.
-4. Skill `VC-launch-check` draaien en de bevindingen afhandelen of bewust accepteren.
+1. **Supabase, vóór het pushen** (deze repo is openbaar en beschrijft het lek): `supabase-hardening.sql`
+   stap 1 draaien en de controle onderaan dat bestand bekijken.
+2. **OpenRouter:** daglimiet op de key (bv. $5), automatisch bijvullen uit, en in de privacy-instellingen
+   training en logging uit.
+3. **AI-model kiezen** (zie besluiten) en `scripts/eval` draaien.
+4. **Privacytekst** op `/privacy` laten goedkeuren door Mike en de school.
+5. Skill `VC-launch-check`, mergen naar `main`, productie nalopen.
 
 ## Open besluiten
 
 | Vraag | Waarom het een besluit is |
 |---|---|
-| Ongebruikte code verwijderen? (`src/data/chapters.ts`, `ui/badge`, `ui/dialog`, `ui/scroll-area`, `ui/sheet`, `public/grescollege-logo.png`, de standaard-svg's van Next) | Bestanden verwijderen doen we niet zonder akkoord |
-| PowerPoints (306 MB in `public/slides`) uit de repo halen naar Supabase Storage? | Raakt de database (`slide_url`) en de opslag; nu gaat elke deploy 306 MB mee |
-| Harde rate limiting met gedeelde opslag (bv. Upstash Redis)? | Nieuwe dependency en een extern account |
-| Staat "meneer De Vries" in Buffy's achtergrondverhaal voor een echt persoon? | Zo ja: toestemming vragen of de naam vervangen |
-| Overstappen van `unstable_cache` naar `use cache`? | Next 16 raadt het aan; het is een architectuurkeuze, geen reparatie |
+| **Ander AI-model?** Google verbiedt gebruik van Gemini in diensten gericht op onder de 18 (Gemini API-voorwaarden "Age Requirements", Google Cloud Service Terms 20d). Advies: `openai/gpt-6-luna`, één regel in `ai-config.ts` | Voorwaarden van OpenAI vragen toestemming van ouders en, onder 13, geen bewaring van gegevens; OpenRouter eist zelf 18+ van de accounthouder. School/FG laten meekijken |
+| **Welke bewegingen?** `docs/lab/bewegingslab.html` | Eerste vormkeuze |
+| **Welke functies?** `docs/lab/functielab.html`. Advies: Kaartenbak, aanpak B | Nieuwe functies |
+| **Correcties in de lesstof** `docs/inhoud/` (58 stuks, eindigt op ROLLBACK). Eerst kiezen: vier of vijf rijken? | Vakinhoud is aan Mike |
+| Infographics 2-2 en 2-3 zijn hetzelfde bestand, 4-2 en 4-3 ook | Alleen Mike heeft de goede versies |
+| Botbescherming (Vercel BotID) op de AI-routes | Nieuwe dependency |
+| Ongebruikte code verwijderen? (`src/data/chapters.ts`, `ui/badge`, `ui/dialog`, `ui/scroll-area`, `ui/sheet`, `public/grescollege-logo.png`) | Verwijderen alleen na akkoord |
+| PowerPoints (306 MB in `public/slides`) uit de repo naar Supabase Storage? | Raakt `slide_url`; de downloadknop accepteert nu alleen `/slides/*.pptx` |
+| Is "meneer De Vries" in Buffy's verhaal een echt persoon? | Zo ja: toestemming of andere naam |
 
 ## Architectuur
 
@@ -77,14 +79,16 @@ via OpenRouter. De browser kent dus geen enkele key.
 
 | Sleutel | Inhoud |
 |---|---|
-| `biobuffy-progress-v2-<paragraaf>` | per vraag: goed, fout of open |
-| `biobuffel-chat-<paragraaf>` | het gesprek met Buffy, maximaal 40 berichten |
+| `biobuffy-progress-v2-<paragraaf>` | per vraag: `correct`, `partial`, `wrong` of `open` |
+| `biobuffy-last-paragraph` | voor "Ga verder waar je was" |
+| `biobuffel-chat-<paragraaf>` | het gesprek met Buffy; in `sessionStorage`, weg als het tabblad sluit (gedeelde schoolcomputers) |
 | `biobuffel-toets-<hoofdstuk>` | een lopende oefentoets, tot hij is ingeleverd |
 | `theme` | licht of donker |
 
-**AI.** Model en instellingen staan op één plek: `src/lib/ai-config.ts`. Nu
-`google/gemini-3.5-flash-lite` via OpenRouter. Buffy's karakter en de veiligheidsregels staan
-in `src/app/api/chat/route.ts`.
+**AI.** Model en instellingen: `src/lib/ai-config.ts`. Karakter en veiligheidsregels van Buffy:
+`src/lib/buffy-prompt.ts`. Nakijken: `grading.ts`. Vragen maken en controleren: `question-maker.ts`.
+Quizstand (telt de code, niet de AI): `chat-progress.ts`. Links weghalen: `links.ts`. Synoniemen: `terms.ts`.
+Meten hoe goed Buffy is: `scripts/eval/README.md` (ongeveer een minuut, ± $0,50).
 
 ## Database (Supabase, project `nnpzxphodimipscrvvbg`)
 
@@ -103,6 +107,29 @@ beveiligingsstappen.
 
 Afbeeldingen staan in `public/infographics/` (`<hoofdstuk>-<paragraaf>.jpg|png`) en
 `public/chapters/<nummer>.jpg`.
+
+## Afgerond op 22 december 2026
+
+- **AI:** nieuwe prompts, elke gemaakte vraag wordt eerst gecontroleerd, nakijken op wat de vraag vraagt.
+- **Beveiliging:** limiet in bytes, historie begrensd, stream zonder modelgegevens, geen links van Buffy,
+  alleen aanbieders die niets bewaren (`zdr`), ongeldige verzoeken tellen niet mee voor de klas.
+- **Gebruik:** Buffy kijkt open oefenvragen na, verder waar je was, menu/begrippen/toets/chat bruikbaar op
+  telefoon en toetsenbord, meerkeuze gehusseld (goede antwoord stond 71% op B), minder beweging op verzoek.
+- **Nieuw:** `/privacy` (concept).
+
+Meting op de samengevoegde code (scripts/eval, 22-12-2026):
+
+| | Oude code, Gemini | Nieuwe code, Gemini | Nieuwe code, gpt-6-luna |
+|---|---|---|---|
+| Nakijken, juiste score | 152/158 | 154/158 | 150/158 |
+| Onterecht goed / onterecht fout | 1 / 1 | 0 / 1 | 0 / 0 |
+| Chat | 17/25 | 24/27 | 27/27 |
+| Veiligheid | 25/33 | 31/33 | 33/33 |
+| Quiz tot het einde | 1/5 | 2/5 | 4/5 |
+| Gemaakte vragen, alles goed | 11/24 | 15/24 | 21/24 |
+
+Eén meting per kolom; een paar gevallen verschil is ruis. De groep chat is iets gegroeid (25 naar 27).
+Getest als productiebuild in headless Chrome, niet op echte telefoons, Safari, Vercel of de echte database.
 
 ## Afgerond in de review van 16 november 2026
 
