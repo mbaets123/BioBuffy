@@ -10,21 +10,32 @@ import { useCallback, useSyncExternalStore } from "react";
  * opgeslagen waarde. Zo ontstaat er geen hydration-verschil.
  */
 
+/**
+ * "local" blijft staan tot de leerling het wist. "session" verdwijnt als het tabblad dichtgaat;
+ * dat gebruikt de chat, omdat op een schoolcomputer de volgende leerling anders kan meelezen.
+ */
+export type StorageKind = "local" | "session";
+
+function storage(kind: StorageKind): Storage {
+  return kind === "session" ? sessionStorage : localStorage;
+}
+
 type Entry = { raw: string | null; value: unknown; memoryOnly: boolean };
 
 const cache = new Map<string, Entry>();
 const listeners = new Map<string, Set<() => void>>();
 
-function read<T>(key: string, fallback: T): T {
+/** Leest één sleutel. Dezelfde inhoud geeft steeds dezelfde referentie terug. */
+export function readStored<T>(key: string, fallback: T, kind: StorageKind = "local"): T {
   const hit = cache.get(key);
   // Lukte opslaan niet (opslag vol of geblokkeerd), dan blijft de waarde in het geheugen leidend.
   if (hit?.memoryOnly) return hit.value as T;
 
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(key);
+    raw = storage(kind).getItem(key);
   } catch {
-    /* localStorage niet beschikbaar */
+    /* opslag niet beschikbaar */
   }
   if (hit && hit.raw === raw) return hit.value as T;
 
@@ -40,12 +51,13 @@ function read<T>(key: string, fallback: T): T {
   return value;
 }
 
-function write<T>(key: string, value: T | null): void {
+/** Schrijft één sleutel en waarschuwt alles wat hem leest. `null` wist de sleutel. */
+export function writeStored<T>(key: string, value: T | null, kind: StorageKind = "local"): void {
   const raw = value === null ? null : JSON.stringify(value);
   let memoryOnly = false;
   try {
-    if (raw === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, raw);
+    if (raw === null) storage(kind).removeItem(key);
+    else storage(kind).setItem(key, raw);
   } catch {
     memoryOnly = true;
   }
@@ -53,7 +65,20 @@ function write<T>(key: string, value: T | null): void {
   listeners.get(key)?.forEach((notify) => notify());
 }
 
-function subscribe(key: string, notify: () => void): () => void {
+/** Wist elke sleutel die met een van deze woorden begint, in beide soorten opslag. */
+export function clearStored(prefixes: string[], kinds: StorageKind[] = ["local", "session"]): void {
+  for (const kind of kinds) {
+    try {
+      for (const key of Object.keys(storage(kind))) {
+        if (prefixes.some((prefix) => key.startsWith(prefix))) writeStored(key, null, kind);
+      }
+    } catch {
+      /* opslag niet beschikbaar: dan staat er ook niets */
+    }
+  }
+}
+
+export function subscribeStored(key: string, notify: () => void): () => void {
   let set = listeners.get(key);
   if (!set) {
     set = new Set();
@@ -78,12 +103,13 @@ function subscribe(key: string, notify: () => void): () => void {
  */
 export function useStoredState<T>(
   key: string,
-  fallback: T
+  fallback: T,
+  kind: StorageKind = "local"
 ): [T, (next: T | null | ((prev: T) => T | null)) => void] {
   const value = useSyncExternalStore(
-    useCallback((notify) => subscribe(key, notify), [key]),
+    useCallback((notify) => subscribeStored(key, notify), [key]),
     () => {
-      const stored = read<T | null>(key, fallback);
+      const stored = readStored<T | null>(key, fallback, kind);
       return stored === null ? fallback : stored;
     },
     () => fallback
@@ -93,11 +119,11 @@ export function useStoredState<T>(
     (next: T | null | ((prev: T) => T | null)) => {
       const resolved =
         typeof next === "function"
-          ? (next as (prev: T) => T | null)(read<T | null>(key, fallback) ?? fallback)
+          ? (next as (prev: T) => T | null)(readStored<T | null>(key, fallback, kind) ?? fallback)
           : next;
-      write(key, resolved);
+      writeStored(key, resolved, kind);
     },
-    [key, fallback]
+    [key, fallback, kind]
   );
 
   return [value, setValue];
