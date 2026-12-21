@@ -82,8 +82,8 @@ export default function PrivacyPage() {
 
       <Block title="En de video's?">
         <p>
-          De video&apos;s staan op YouTube. Start je een video, dan krijgt YouTube gegevens over jouw
-          apparaat en wat je kijkt.
+          De video&apos;s staan op YouTube. Open je een les met een video, dan maakt je browser contact
+          met YouTube. Start je de video, dan weet YouTube ook wat je kijkt.
         </p>
       </Block>
 
