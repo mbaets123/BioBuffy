@@ -14,6 +14,8 @@ interface AIQuestion {
   question: string;
   options?: string[];
   answer: string;
+  /** Invulvragen: andere woorden die ook goed zijn, bijvoorbeeld "biceps" naast "armbuigspier" */
+  acceptedAnswers?: string[];
   explanation: string;
   feedbackCorrect?: string;
   feedbackWrong?: string;
@@ -195,7 +197,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
       return;
     }
     const correct = question.type === "fill-in"
-      ? isCloseEnough(answer, question.answer)
+      ? [question.answer, ...(question.acceptedAnswers ?? [])].some((right) => isCloseEnough(answer, right))
       : normalize(answer) === normalize(question.answer);
     setIsCorrect(correct);
     setCount((c) => c + 1);
