@@ -1,9 +1,10 @@
--- Inhoudelijke correcties Biologie met Buffy. NIET UITGEVOERD: Mike beslist als vakdocent.
+-- Inhoudelijke correcties Biologie met Buffy. Akkoord van Mike op 22 december 2026; vier rijken, zoals in de les van 3.1.
+-- Zelf draaien in de Supabase SQL-editor. Back-up van de oude lesstof: Downloads/2026-12-21-buffy-lesstof-backup.json.
 -- Alleen de categorieen "fout" en "misleidend" uit bevindingen.md.
 -- Elke UPDATE eist id EN de huidige tekst. Is de rij intussen gewijzigd, dan raakt hij 0 rijen en overschrijft hij niets.
 -- Wil je een correctie niet? Zet er -- voor of haal het blok weg; de blokken zijn onafhankelijk,
 -- behalve het blok over de vier rijken (vraag 145, 146, 147, 152, 155): neem die samen of laat ze samen weg.
--- Standaard eindigt dit bestand met ROLLBACK (proefdraaien). Zet dat op COMMIT als je het echt wilt.
+-- Eerst proefdraaien? Zet onderaan COMMIT op ROLLBACK.
 
 BEGIN;
 
@@ -633,4 +634,4 @@ SET answer = 'De kokosnoot heeft een drijvende vezellaag (de vezels en de harde 
 WHERE id = 448
   AND answer = 'De kokosnoot heeft een drijvende vezellaag (de harde bruine buitenkant is eigenlijk het zaad, de vezellaag eromheen is de vruchtwand). Deze vezellaag is licht en luchtrijkzodat de noot drijft. De noot is waterbestendig en kan maanden in zout water overleven zonder te rotten. De voedselreserve (kokosvlees en kokoswater) voorziet de kiem van voedsel totdat hij op land kiemt.';
 
-ROLLBACK; -- vervang door COMMIT; om de wijzigingen echt door te voeren
+COMMIT;

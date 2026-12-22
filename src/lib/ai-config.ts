@@ -9,7 +9,7 @@ import { isRateLimited } from "./rate-limit";
 const EVAL_MODEL = process.env.NODE_ENV === "production" ? undefined : process.env.EVAL_AI_MODEL;
 
 /** Het model wisselen is alleen deze regel. */
-export const AI_MODEL = EVAL_MODEL || "google/gemini-3.5-flash-lite";
+export const AI_MODEL = EVAL_MODEL || "openai/gpt-6-luna";
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
