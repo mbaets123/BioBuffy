@@ -13,12 +13,13 @@ Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de serv
 
 ## Stand op 22 december 2026
 
-- **Live-status:** site en database staan aan, met de oude code (`804b0ad`).
+- **Live-status:** de nieuwe versie staat sinds 22 december 2026 live (`0814c49`). Terug kan via Vercel naar `804b0ad`.
+  Daarna op het echte adres getest: 50 pagina's, 78 bestanden, chat, vraag maken, nakijken, headers; 0 fouten.
 - **Laatste werk:** AI (nu `openai/gpt-6-luna`), gebruiksgemak, beveiliging en elf bewegingen met een
-  getekende Buffy zitten in de app. Staat op branch `claude/clever-volhard-bc143f`, niet gepusht.
-- **Volgende actie:** Mike vult het tegoed aan, stuurt het bericht aan school en geeft akkoord voor de push.
+  getekende Buffy zitten in de app.
+- **Volgende actie:** Mike stemt privacytekst en AI-gebruik af met school. Tegoed aanvullen hoeft nu niet (besluit Mike).
 
-## Voordat de nieuwe versie live gaat
+## Afgehandeld en open rond de livegang
 
 1. ~~**Supabase op slot**~~ Gedaan op 22 december: `supabase-hardening.sql` stap 1 gedraaid. Gecontroleerd in de
    echte database: op de vijf lesstoftabellen alleen nog SELECT, geen schrijfrechten voor anon/authenticated.
@@ -27,7 +28,8 @@ Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de serv
    Is het op, dan valt Buffy stil.
 3. ~~**Lesstof**~~ Gedaan op 22 december: 58 correcties doorgevoerd, daarna rij voor rij vergeleken (0 afwijkingen).
 4. **Privacytekst** op `/privacy` laten goedkeuren door Mike en de school. Conceptbericht ligt bij Mike.
-5. Skill `VC-launch-check`, mergen naar `main`, productie nalopen.
+5. ~~`VC-launch-check`, mergen, productie nalopen~~ Gedaan op 22 december. Bewust open: aanmelden in Supabase Auth
+   staat aan (niemand gebruikt het, geeft geen schrijfrechten), iedereen kan regels toevoegen aan `ai_usage`.
 
 ## Open besluiten
 
