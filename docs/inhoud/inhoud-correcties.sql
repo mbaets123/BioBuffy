@@ -1,5 +1,5 @@
 -- Inhoudelijke correcties Biologie met Buffy. Akkoord van Mike op 22 december 2026; vier rijken, zoals in de les van 3.1.
--- Zelf draaien in de Supabase SQL-editor. Back-up van de oude lesstof: Downloads/2026-12-21-buffy-lesstof-backup.json.
+-- UITGEVOERD op de echte database op 22 december 2026. Back-up van de oude lesstof: Downloads/2026-12-21-buffy-lesstof-backup.json.
 -- Alleen de categorieen "fout" en "misleidend" uit bevindingen.md.
 -- Elke UPDATE eist id EN de huidige tekst. Is de rij intussen gewijzigd, dan raakt hij 0 rijen en overschrijft hij niets.
 -- Wil je een correctie niet? Zet er -- voor of haal het blok weg; de blokken zijn onafhankelijk,

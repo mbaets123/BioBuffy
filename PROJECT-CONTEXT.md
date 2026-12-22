@@ -2,7 +2,7 @@
 
 > Eén plek voor de stand van het project. Lees dit aan het begin van een sessie en werk het
 > bij na een afgeronde stap, een besluit of een blokkade.
-> Laatst bijgewerkt: 16 november 2026.
+> Laatst bijgewerkt: 22 december 2026.
 
 ## Doel
 
@@ -16,17 +16,17 @@ Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de serv
 - **Live-status:** site en database staan aan, met de oude code (`804b0ad`).
 - **Laatste werk:** AI (nu `openai/gpt-6-luna`), gebruiksgemak, beveiliging en elf bewegingen met een
   getekende Buffy zitten in de app. Staat op branch `claude/clever-volhard-bc143f`, niet gepusht.
-- **Volgende actie:** Mike doet stap 1 tot en met 4 hieronder en geeft akkoord voor de push.
+- **Volgende actie:** Mike vult het tegoed aan, stuurt het bericht aan school en geeft akkoord voor de push.
 
 ## Voordat de nieuwe versie live gaat
 
-1. **Supabase, vóór het pushen** (deze repo is openbaar en beschrijft het lek): `supabase-hardening.sql`
-   stap 1 draaien en de controle onderaan dat bestand bekijken.
-2. **OpenRouter:** daglimiet op de key (bv. $5), automatisch bijvullen uit, en in de privacy-instellingen
-   training en logging uit.
-   Het tegoed was op 22 december nog ± $5; is het op, dan valt Buffy stil.
-3. **Lesstof:** `docs/inhoud/inhoud-correcties.sql` draaien (akkoord Mike, vier rijken, getest op Postgres).
-4. **Privacytekst** op `/privacy` laten goedkeuren door Mike en de school.
+1. ~~**Supabase op slot**~~ Gedaan op 22 december: `supabase-hardening.sql` stap 1 gedraaid. Gecontroleerd in de
+   echte database: op de vijf lesstoftabellen alleen nog SELECT, geen schrijfrechten voor anon/authenticated.
+2. **OpenRouter:** gedaan op 22 december: key `GresGekko` (die gebruikt Buffy) heeft een limiet van $5 per dag,
+   automatisch bijvullen en logging van teksten staan uit. **Nog open:** tegoed aanvullen ($4,92 over).
+   Is het op, dan valt Buffy stil.
+3. ~~**Lesstof**~~ Gedaan op 22 december: 58 correcties doorgevoerd, daarna rij voor rij vergeleken (0 afwijkingen).
+4. **Privacytekst** op `/privacy` laten goedkeuren door Mike en de school. Conceptbericht ligt bij Mike.
 5. Skill `VC-launch-check`, mergen naar `main`, productie nalopen.
 
 ## Open besluiten

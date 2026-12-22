@@ -1,8 +1,7 @@
 -- ============================================================
 -- Biologie met Buffy — beveiliging van de database
 -- ============================================================
--- VOOR ZOVER BEKEND NIET UITGEVOERD (laatst bekeken 22 december 2026). Draai dit in de Supabase SQL-editor zodra het project weer
--- actief is, en vóórdat de site weer live gaat.
+-- STAP 1 IS UITGEVOERD EN GECONTROLEERD op 22 december 2026. Stap 2 staat nog open.
 --
 -- Achtergrond: bij de controle op 29 oktober 2026 stonden deze policies in de database:
 --   chapters, concepts, learning_goals, questions : alleen SELECT voor iedereen  (goed)
