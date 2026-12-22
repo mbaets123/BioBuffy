@@ -1,0 +1,53 @@
+/* Buffy: draaipunten, gezichtsuitdrukkingen (data-mood) en het peinzen */
+.buffy * { transform-box: view-box; }
+.by-hoofd { transform-origin: 100px 180px; }
+.by-oor-l { transform-origin: 56px 96px; }
+.by-oor-r { transform-origin: 144px 96px; }
+.by-wenk-l { transform-origin: 75px 80px; }
+.by-wenk-r { transform-origin: 125px 80px; }
+.by-lid { transform: translateY(-37px); }
+.by-onderlid { transform: translateY(16px); }
+.by-hoofd, .by-oor-l, .by-oor-r, .by-wenk-l, .by-wenk-r, .by-pupil, .by-lid, .by-onderlid {
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.by-mond, .by-lachoog { opacity: 0; transition: opacity 0.12s linear; }
+
+.buffy:is([data-mood="neutraal"], [data-mood="aanmoedigen"]) .by-mond-dicht,
+.buffy:is([data-mood="blij"], [data-mood="trots"]) .by-mond-lach,
+.buffy[data-mood="denkt"] .by-mond-peins { opacity: 1; }
+
+.buffy[data-mood="blij"] :is(.by-wenk-l, .by-wenk-r) { transform: translateY(-6px); }
+.buffy[data-mood="blij"] .by-onderlid { transform: translateY(5px); }
+
+.buffy[data-mood="trots"] :is(.by-wenk-l, .by-wenk-r) { transform: translateY(-7px); }
+.buffy[data-mood="trots"] .by-lid { transform: none; }
+.buffy[data-mood="trots"] .by-lachoog { opacity: 1; }
+.buffy[data-mood="trots"] .by-oog > ellipse { opacity: 0; }
+
+.buffy[data-mood="denkt"] .by-hoofd { transform: rotate(5deg); }
+.buffy[data-mood="denkt"] .by-pupil { transform: translate(4px, -7px); }
+.buffy[data-mood="denkt"] .by-wenk-l { transform: translateY(-8px) rotate(-6deg); }
+.buffy[data-mood="denkt"] .by-wenk-r { transform: translateY(4px) rotate(-6deg); }
+
+.buffy[data-mood="aanmoedigen"] .by-hoofd { transform: rotate(-5deg); }
+.buffy[data-mood="aanmoedigen"] .by-wenk-l { transform: translateY(-4px) rotate(-10deg); }
+.buffy[data-mood="aanmoedigen"] .by-wenk-r { transform: translateY(-4px) rotate(10deg); }
+
+/* Peinzen: rustig wiegen, af en toe een oor en een knipper. De ruststand is de denkpose zelf,
+   dus bij minder beweging (zie globals.css) blijft hij gewoon zo staan. */
+.buffy-peinst .by-hoofd { animation: by-wieg 3.4s ease-in-out infinite; }
+.buffy-peinst .by-oor-r { animation: by-oor 6.8s ease-in-out 1s infinite; }
+.buffy-peinst .by-lid { animation: by-knipper 5.1s ease-in-out infinite; }
+@keyframes by-wieg {
+  0%, 100% { transform: rotate(5deg); }
+  45%, 55% { transform: rotate(-5deg); }
+}
+@keyframes by-oor {
+  0%, 7%, 100% { transform: none; }
+  2% { transform: rotate(-16deg); }
+  5% { transform: rotate(8deg); }
+}
+@keyframes by-knipper {
+  0%, 60%, 64%, 100% { transform: translateY(-37px); }
+  62% { transform: none; }
+}

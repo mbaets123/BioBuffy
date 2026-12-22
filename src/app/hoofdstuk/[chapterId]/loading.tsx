@@ -1,6 +1,6 @@
 export default function ChapterLoading() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 animate-pulse">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 skelet">
       <div className="mb-8">
         <div className="h-4 w-20 rounded-full bg-gres-yellow/30 mb-2" />
         <div className="h-8 w-48 rounded-xl bg-gres-blue/10 mb-2" />

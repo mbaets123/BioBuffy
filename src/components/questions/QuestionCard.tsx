@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -10,6 +9,12 @@ import { normalize, isCloseEnough, seededRandom, shuffle } from "@/lib/text-util
 import { evaluateAnswer, MAX_ANSWER_LENGTH, type Evaluation, type Score } from "@/lib/evaluate";
 import type { QuestionResult } from "@/lib/progress";
 import type { Question } from "@/types";
+import { Buffy } from "@/components/buffy/Buffy";
+import { BuffyThinking } from "@/components/buffy/BuffyThinking";
+import { Appear } from "@/lib/motion/Appear";
+import { AnswerOptions, GUIDE_MS } from "./AnswerOptions";
+import { FeedbackBox } from "./FeedbackBox";
+import { SCORE_STYLE } from "./score-style";
 
 const DIFFICULTY_LABELS: Record<number, string> = {
   1: "Basis",
@@ -26,13 +31,6 @@ const PREVIOUS_LABELS: Record<QuestionResult, { text: string; className: string 
 };
 
 const SCORE_RESULT: Record<Score, QuestionResult> = { goed: "correct", deels: "partial", fout: "wrong" };
-
-/** Kleur en kop per oordeel; ook voor meerkeuze en invul (goed/fout). */
-const SCORE_STYLE: Record<Score, { icon: string; title: string; card: string; box: string }> = {
-  goed: { icon: "✅", title: "Goed zo!", card: "border-[#8AB9AE] bg-[#8AB9AE]/10", box: "border-[#8AB9AE] bg-[#8AB9AE]/20" },
-  deels: { icon: "🟡", title: "Deels goed, je bent er bijna!", card: "border-gres-yellow bg-gres-yellow/5", box: "border-gres-yellow bg-gres-yellow/15" },
-  fout: { icon: "❌", title: "Nog niet goed.", card: "border-[#E94E5B] bg-[#E94E5B]/8", box: "border-[#E94E5B] bg-[#E94E5B]/10" },
-};
 
 const SELF_RATING: { score: Score; label: string }[] = [
   { score: "goed", label: "✅ Goed" },
@@ -154,9 +152,11 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
   const answering = phase === "answering" || phase === "checking";
   const style = score ? SCORE_STYLE[score] : null;
   const allGood = score === "goed";
+  // Bij een foute meerkeuze wijst eerst de pijl het goede antwoord aan, daarna komt de uitleg
+  const feedbackDelay = options.length > 0 && score === "fout" ? GUIDE_MS + 60 : 60;
 
   return (
-    <div className={cn("rounded-2xl border bg-card p-4 transition-all sm:p-5", !answering && style?.card)}>
+    <div className={cn("rounded-2xl border bg-card p-4 transition-colors sm:p-5", !answering && style?.card)}>
       {/* Header */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
         <span className="flex flex-wrap items-center gap-2">
@@ -185,44 +185,16 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
         {question.question}
       </p>
 
-      {/* Meerkeuze: de opties blijven na het controleren staan, zodat je ziet wat je koos en
-          welke goed was. Met tekst erbij, want rood en groen ziet niet iedereen. */}
       {options.length > 0 && (
-        <RadioGroup
+        <AnswerOptions
+          options={options}
           value={answer}
           onValueChange={setAnswer}
-          disabled={!answering}
-          aria-labelledby={questionId}
+          correctAnswer={question.answer}
+          checked={!answering}
+          labelledBy={questionId}
           className="mb-3"
-        >
-          {options.map((option) => {
-            const chosen = answer === option;
-            const right = normalize(option) === normalize(question.answer);
-            const mark = answering
-              ? null
-              : right
-              ? chosen ? "✓ Jouw antwoord, goed!" : "✓ Goede antwoord"
-              : chosen ? "✗ Jouw antwoord" : null;
-            return (
-              <label
-                key={option}
-                className={cn(
-                  "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 text-base transition-all",
-                  answering && "cursor-pointer hover:bg-gres-blue/5",
-                  answering && chosen && "border-gres-blue bg-gres-blue/5",
-                  // Dekkende kleur: doorzichtig groen wordt grijs op een roodgekleurde kaart
-                  !answering && right && "border-[#8AB9AE] bg-[#d6e8e3] dark:bg-[#1f3a35]",
-                  !answering && !right && chosen && SCORE_STYLE.fout.box,
-                  !answering && !mark && "text-muted-foreground"
-                )}
-              >
-                <RadioGroupItem value={option} />
-                <span className="min-w-0 flex-1">{option}</span>
-                {mark && <span className="text-sm font-semibold">{mark}</span>}
-              </label>
-            );
-          })}
-        </RadioGroup>
+        />
       )}
 
       {/* Answer input */}
@@ -254,7 +226,7 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
 
           {checkError && (
             <p role="alert" className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
-              🦬 {checkError}
+              {checkError}
             </p>
           )}
 
@@ -264,16 +236,17 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
               disabled={!answer.trim() || phase === "checking"}
               className="bg-gres-blue text-white hover:bg-gres-blue-light"
             >
-              {!isOpen ? "Controleer" : checkError ? "🦬 Probeer opnieuw" : "🦬 Laat Buffy nakijken"}
+              {isOpen && <Buffy className="w-6" />}
+              {!isOpen ? "Controleer" : checkError ? "Probeer opnieuw" : "Laat Buffy nakijken"}
             </Button>
             {isOpen && (
               <Button onClick={handleCompare} disabled={!answer.trim() || phase === "checking"} variant="outline">
                 Zelf vergelijken
               </Button>
             )}
-            <span role="status" className="text-sm text-muted-foreground">
-              {phase === "checking" && "Buffy leest je antwoord..."}
-            </span>
+            <div role="status">
+              {phase === "checking" && <BuffyThinking>Buffy leest je antwoord...</BuffyThinking>}
+            </div>
           </div>
         </div>
       )}
@@ -288,12 +261,8 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
             </div>
           )}
 
-          {phase === "checked" && style && (
-            <div className={cn("rounded-xl border p-4", style.box)}>
-              <p className="flex items-center gap-2 text-base font-bold">
-                <span aria-hidden="true">{style.icon}</span>
-                {style.title}
-              </p>
+          {phase === "checked" && score && (
+            <FeedbackBox score={score} delay={feedbackDelay}>
               {evaluation && (
                 <div className="mt-1 space-y-2 text-sm leading-relaxed">
                   <p>{evaluation.feedback}</p>
@@ -305,7 +274,7 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
                   Het goede antwoord is: <strong>{question.answer}</strong>
                 </p>
               )}
-            </div>
+            </FeedbackBox>
           )}
 
           {/* Na het nakijken staat het voorbeeldantwoord achter een knop: eerst zelf verbeteren */}
@@ -321,7 +290,7 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
           )}
 
           {(!isOpen || showExample || phase === "comparing") && (
-            <div className="space-y-3 rounded-xl border border-gres-yellow/20 bg-gres-yellow/10 p-4 text-sm leading-relaxed">
+            <Appear delay={isOpen ? 0 : feedbackDelay + 60} className="space-y-3 rounded-xl border border-gres-yellow/20 bg-gres-yellow/10 p-4 text-sm leading-relaxed">
               {isOpen && (
                 <div>
                   <p className="mb-1 text-xs font-bold text-gres-blue">Voorbeeldantwoord</p>
@@ -334,7 +303,7 @@ export function QuestionCard({ question, index, previous, onAnswered }: Question
                   <p>{question.explanation}</p>
                 </div>
               )}
-            </div>
+            </Appear>
           )}
 
           {phase === "comparing" && (

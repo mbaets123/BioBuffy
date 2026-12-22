@@ -1,6 +1,6 @@
 export default function ParagraphLoading() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 animate-pulse">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 skelet">
       <div className="flex gap-4">
         <div className="min-w-0 flex-1 space-y-8">
           {/* Title skeleton */}

@@ -5,6 +5,7 @@ import { ParagraphSidebar } from "@/components/paragraph/ParagraphSidebar";
 import { RememberParagraph } from "@/components/paragraph/RememberParagraph";
 import { Separator } from "@/components/ui/separator";
 import { QuestionSection } from "@/components/questions/QuestionSection";
+import { Buffy } from "@/components/buffy/Buffy";
 import { AIBuddyChat } from "@/components/ai/AIBuddyChat";
 import { HighlightText } from "@/components/ui/highlight-text";
 import { ConceptChips } from "@/components/ui/ConceptChip";
@@ -227,9 +228,7 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
                   </h2>
                 </div>
                 <div className="flex items-center gap-4 p-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gres-yellow/20 to-green-400/10 text-xl shadow-md">
-                    🦬
-                  </div>
+                  <Buffy className="w-12" />
                   <p className="flex-1 text-sm text-muted-foreground leading-relaxed">
                     De PowerPoint uit de les, om rustig terug te kijken.
                   </p>
@@ -254,12 +253,6 @@ export default async function ParagraphPage({ params }: ParagraphPageProps) {
                 beeld zijn, en op een breed scherm schuift hij mee met de video en de samenvatting. */}
             <div>
               <div id="buffy" className="sticky top-20 flex h-[min(640px,calc(100svh-6rem))] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-gres-yellow/20 bg-card shadow-sm">
-                <div className="flex items-center gap-2 border-b border-gres-yellow/20 bg-gres-yellow/10 px-4 py-3">
-                  <span aria-hidden="true">🦬</span>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
-                    Buffy
-                  </h2>
-                </div>
                 <div className="min-h-0 flex-1">
                   <AIBuddyChat paragraphId={paragraphId} />
                 </div>
