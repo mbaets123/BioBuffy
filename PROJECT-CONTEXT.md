@@ -14,9 +14,9 @@ Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de serv
 ## Stand op 22 december 2026
 
 - **Live-status:** site en database staan aan, met de oude code (`804b0ad`).
-- **Laatste werk:** AI, gebruiksgemak, beveiliging, motion en lesinhoud onder handen genomen. Staat
-  op branch `claude/clever-volhard-bc143f`, niet gepusht.
-- **Volgende actie:** Mike kiest in de labs en neemt de besluiten hieronder.
+- **Laatste werk:** AI (nu `openai/gpt-6-luna`), gebruiksgemak, beveiliging en elf bewegingen met een
+  getekende Buffy zitten in de app. Staat op branch `claude/clever-volhard-bc143f`, niet gepusht.
+- **Volgende actie:** Mike doet stap 1 tot en met 4 hieronder en geeft akkoord voor de push.
 
 ## Voordat de nieuwe versie live gaat
 
@@ -24,7 +24,8 @@ Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de serv
    stap 1 draaien en de controle onderaan dat bestand bekijken.
 2. **OpenRouter:** daglimiet op de key (bv. $5), automatisch bijvullen uit, en in de privacy-instellingen
    training en logging uit.
-3. **AI-model kiezen** (zie besluiten) en `scripts/eval` draaien.
+   Het tegoed was op 22 december nog ± $5; is het op, dan valt Buffy stil.
+3. **Lesstof:** `docs/inhoud/inhoud-correcties.sql` draaien (akkoord Mike, vier rijken, getest op Postgres).
 4. **Privacytekst** op `/privacy` laten goedkeuren door Mike en de school.
 5. Skill `VC-launch-check`, mergen naar `main`, productie nalopen.
 
@@ -32,11 +33,8 @@ Er is geen inlog en er worden geen gegevens van leerlingen opgeslagen op de serv
 
 | Vraag | Waarom het een besluit is |
 |---|---|
-| **Ander AI-model?** Google verbiedt gebruik van Gemini in diensten gericht op onder de 18 (Gemini API-voorwaarden "Age Requirements", Google Cloud Service Terms 20d). Advies: `openai/gpt-6-luna`, één regel in `ai-config.ts` | Voorwaarden van OpenAI vragen toestemming van ouders en, onder 13, geen bewaring van gegevens; OpenRouter eist zelf 18+ van de accounthouder. School/FG laten meekijken |
-| **Welke bewegingen?** `docs/lab/bewegingslab.html` | Eerste vormkeuze |
+| **AI en leeftijd:** OpenAI vraagt voor minderjarigen toestemming van ouders en onder 13 geen bewaring van gegevens (`zdr` staat aan); OpenRouter eist 18+ van de accounthouder. Google (Gemini) verbood dit gebruik helemaal | School/FG laten meekijken |
 | **Welke functies?** `docs/lab/functielab.html`. Advies: Kaartenbak, aanpak B | Nieuwe functies |
-| **Correcties in de lesstof** `docs/inhoud/` (58 stuks, eindigt op ROLLBACK). Eerst kiezen: vier of vijf rijken? | Vakinhoud is aan Mike |
-| Infographics 2-2 en 2-3 zijn hetzelfde bestand, 4-2 en 4-3 ook | Alleen Mike heeft de goede versies |
 | Botbescherming (Vercel BotID) op de AI-routes | Nieuwe dependency |
 | Ongebruikte code verwijderen? (`src/data/chapters.ts`, `ui/badge`, `ui/dialog`, `ui/scroll-area`, `ui/sheet`, `public/grescollege-logo.png`) | Verwijderen alleen na akkoord |
 | PowerPoints (306 MB in `public/slides`) uit de repo naar Supabase Storage? | Raakt `slide_url`; de downloadknop accepteert nu alleen `/slides/*.pptx` |
@@ -85,6 +83,10 @@ via OpenRouter. De browser kent dus geen enkele key.
 | `biobuffel-toets-<hoofdstuk>` | een lopende oefentoets, tot hij is ingeleverd |
 | `theme` | licht of donker |
 
+**Beweging.** `src/lib/motion/` (basis zonder pakketten, volgt "minder beweging") en `src/components/buffy/`
+(Buffy als SVG met stemmingen). Eindtoestand komt uit React, animatie is versiering. Gekozen varianten en
+de rest: `docs/lab/bewegingslab.html`.
+
 **AI.** Model en instellingen: `src/lib/ai-config.ts`. Karakter en veiligheidsregels van Buffy:
 `src/lib/buffy-prompt.ts`. Nakijken: `grading.ts`. Vragen maken en controleren: `question-maker.ts`.
 Quizstand (telt de code, niet de AI): `chat-progress.ts`. Links weghalen: `links.ts`. Synoniemen: `terms.ts`.
@@ -115,7 +117,10 @@ Afbeeldingen staan in `public/infographics/` (`<hoofdstuk>-<paragraaf>.jpg|png`)
   alleen aanbieders die niets bewaren (`zdr`), ongeldige verzoeken tellen niet mee voor de klas.
 - **Gebruik:** Buffy kijkt open oefenvragen na, verder waar je was, menu/begrippen/toets/chat bruikbaar op
   telefoon en toetsenbord, meerkeuze gehusseld (goede antwoord stond 71% op B), minder beweging op verzoek.
+- **Beweging:** pijl naar het goede antwoord, vakje per vraag, stempel per niveau, Buffy die knikt, peinst en
+  meekijkt, antwoord zin voor zin, rustige toets en laatste minuut, cijfer opgebouwd uit je antwoorden.
 - **Nieuw:** `/privacy` (concept).
+- Besluit Mike: samenvattingen 2.2/2.3 en 4.2/4.3 (dezelfde afbeelding) blijven zoals ze zijn.
 
 Meting op de samengevoegde code (scripts/eval, 22-12-2026):
 

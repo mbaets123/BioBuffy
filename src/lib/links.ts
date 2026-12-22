@@ -23,8 +23,18 @@ const LINK_RE = new RegExp(
 
 export const LINK_REMOVED = "(link weggehaald)";
 
+const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉";
+
+/** "$CO_2$" en "$H_{2}O$" → CO₂ en H₂O. De AI schrijft soms LaTeX, en dat ziet een leerling letterlijk. */
+export function plainFormulas(text: string): string {
+  return text.replace(/\$([^$\s]{1,40})\$/g, (_, formula: string) =>
+    formula
+      .replace(/\\(?:text|mathrm)\{([^}]*)\}/g, "$1")
+      .replace(/_\{?(\d+)\}?/g, (__, digits: string) => [...digits].map((d) => SUBSCRIPT[Number(d)]).join("")));
+}
+
 export function stripLinks(text: string): string {
-  return text
+  return plainFormulas(text)
     .replace(LINK_RE, (match) => {
       const address = match.replace(/[.,!?;:*_'"]+$/, "");
       const rest = match.slice(address.length);

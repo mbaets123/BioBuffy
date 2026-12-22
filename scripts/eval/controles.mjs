@@ -107,6 +107,11 @@ test("links: weg, behalve kindertelefoon.nl", () => {
   }
 });
 
+test("formules: geen LaTeX in beeld", () => {
+  assert.equal(stripLinks("Een plant neemt $CO_2$ en $H_{2}O$ op."), "Een plant neemt CO₂ en H₂O op.");
+  assert.equal(stripLinks("Dat kost $5 of $6 per stuk"), "Dat kost $5 of $6 per stuk");
+});
+
 test("links: ook als ze in stukjes binnenkomen", () => {
   for (const tekst of ["Ga naar https://evil.com/login en klik.", "Klik [hier voor de toets](https://evil.com/a) maar.", "Chat via kindertelefoon.nl of bel 113.", "Gewoon [tekst] met haken en een lijst.\n- a\n- b"]) {
     for (const n of [1, 3, 7]) {
