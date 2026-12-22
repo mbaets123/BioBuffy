@@ -1,11 +1,17 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import ReactMarkdown from "react-markdown";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { clearStored, useStoredState } from "@/lib/use-stored-state";
+import { prefersReducedMotion } from "@/lib/motion/motion";
+import { readyText } from "@/lib/motion/sentences";
+import { Buffy } from "@/components/buffy/Buffy";
+import { BuffyMascot } from "@/components/buffy/BuffyMascot";
+import { BuffyThinking } from "@/components/buffy/BuffyThinking";
+import { ChatAnswer } from "./ChatAnswer";
 
 interface Message {
   role: "user" | "assistant";
@@ -32,9 +38,6 @@ const IDEAS: { emoji: string; label: string; fresh: boolean; prompt: string }[] 
 const CHAT_PREFIX = "biobuffel-chat-";
 const MAX_INPUT = 500;
 
-/** De AI kan elke link verzinnen. Alleen deze ene, waar Buffy zelf naar verwijst, is klikbaar. */
-const ALLOWED_LINK = /^https:\/\/(www\.)?kindertelefoon\.nl(\/|$)/;
-
 const NO_MESSAGES: Message[] = [];
 /** Zoveel berichten bewaren we per paragraaf; de server gebruikt de laatste 20. */
 const MAX_STORED_MESSAGES = 40;
@@ -44,11 +47,13 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
   const storageKey = `${CHAT_PREFIX}${paragraphId}`;
 
   // Alleen afgeronde berichten staan in de opslag. Het antwoord dat nog binnenkomt
-  // zit in `streaming`, een foutmelding in `notice` — die twee gaan nooit mee naar de AI.
+  // zit in `streaming` (alleen de zinnen die al af zijn), een foutmelding in `notice` — die twee gaan nooit mee naar de AI.
   const [messages, setMessages] = useStoredState<Message[]>(storageKey, NO_MESSAGES, "session");
   const [streaming, setStreaming] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const isLoading = streaming !== null;
+  // Een schermlezer hoort het antwoord in één keer als het af is, niet in snippers
+  const [announcement, setAnnouncement] = useState("");
 
   const [input, setInput] = useState("");
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -84,7 +89,7 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
   }
 
   function scrollToBottom() {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }
 
   function handleBubbleClick(prompt: string, freshStart = false) {
@@ -114,6 +119,7 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
     setInput("");
     setNotice(null);
     setStreaming("");
+    setAnnouncement("Buffy denkt na");
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -149,7 +155,8 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
           const delta = JSON.parse(data).choices?.[0]?.delta?.content;
           if (typeof delta === "string" && delta) {
             answer += delta;
-            setStreaming(answer);
+            // Dezelfde tekst nog eens zetten doet niets: er is dus alleen een render per zin
+            setStreaming(readyText(answer));
           }
         } catch {
           // geen geldige JSON-regel (bv. een keep-alive commentaar): overslaan
@@ -168,7 +175,7 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
       consume(buffer + decoder.decode());
 
       if (!answer.trim()) {
-        setNotice("Ik kreeg geen antwoord binnen. Probeer het nog een keer 🦬");
+        setNotice("Ik kreeg geen antwoord binnen. Probeer het nog een keer.");
       }
     } catch {
       // Zelf gestopt (Stop-knop, wissen, pagina verlaten) is geen fout
@@ -179,9 +186,16 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
       // Ook een afgebroken antwoord bewaren: wat er al stond is het lezen waard
       if (answer.trim() && discardRef.current !== controller) {
         const finalAnswer = answer;
-        setMessages((prev) =>
-          [...prev, { role: "assistant" as const, content: finalAnswer }].slice(-MAX_STORED_MESSAGES)
-        );
+        // In één render: het antwoord verhuist van "komt binnen" naar het gesprek
+        flushSync(() => {
+          setMessages((prev) =>
+            [...prev, { role: "assistant" as const, content: finalAnswer }].slice(-MAX_STORED_MESSAGES)
+          );
+          if (abortRef.current === controller) setStreaming(null);
+          setAnnouncement(finalAnswer.replace(/[*#_`]+/g, ""));
+        });
+      } else {
+        setAnnouncement("");
       }
       if (abortRef.current === controller) {
         abortRef.current = null;
@@ -206,6 +220,13 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
 
   return (
     <div className="flex flex-col overflow-hidden" style={{ height: "100%" }}>
+      <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-gres-yellow/20 bg-gres-yellow/10 px-4">
+        {/* Zonder gesprek staat Buffy groot in beeld; dan hoeft hij hier niet ook nog */}
+        {(messages.length > 0 || isLoading) && <BuffyMascot mood={isLoading ? "denkt" : "blij"} typed={input.length} className="w-12" />}
+        <h2 className="text-sm font-bold uppercase tracking-wider text-gres-blue">
+          Buffy
+        </h2>
+      </div>
       {/* Wis gesprek knop — met bevestiging zodat één misklik niet alles wist */}
       {messages.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 border-b border-gres-blue/10 px-3 py-1">
@@ -244,11 +265,12 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
       )}
       {/* Messages */}
       <div className="relative min-h-0 flex-1">
-      <div ref={scrollRef} onScroll={handleScroll} role="log" aria-busy={isLoading} tabIndex={0} aria-label="Gesprek met Buffy" className="h-full overflow-y-auto p-4 space-y-3">
+      <div ref={scrollRef} onScroll={handleScroll} role="log" aria-live="off" tabIndex={0} aria-label="Gesprek met Buffy" className="h-full overflow-y-auto p-4 space-y-3">
         {messages.length === 0 && !isLoading && !notice && (
           <div className="flex flex-col items-center justify-center min-h-full text-center">
-            <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-gres-yellow/20 to-green-400/10 shadow-md">
-              <span className="text-3xl">🦬</span>
+            {/* Vak met een rechte onderkant: Buffy's shirt loopt eronder door */}
+            <div className="mb-3 w-28 overflow-hidden px-1 pt-1">
+              <BuffyMascot body mood="blij" typed={input.length} className="w-full" />
             </div>
             <p className="text-sm font-bold text-foreground/80">
               Yo! Ik ben Buffy 🔥
@@ -265,7 +287,7 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
 
         {[
           ...messages,
-          ...(streaming !== null ? [{ role: "assistant" as const, content: streaming }] : []),
+          ...(streaming ? [{ role: "assistant" as const, content: streaming }] : []),
         ].map((msg, i) => (
           <div
             key={i}
@@ -274,11 +296,7 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
               msg.role === "user" ? "justify-end" : "justify-start"
             )}
           >
-            {msg.role === "assistant" && (
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gres-yellow/30 to-green-400/20 text-sm mt-0.5">
-                🦬
-              </div>
-            )}
+            {msg.role === "assistant" && <Buffy className="mt-0.5 w-9 self-start" />}
             <div
               className={cn(
                 "max-w-[85%] break-words rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed",
@@ -287,57 +305,28 @@ export function AIBuddyChat({ paragraphId }: AIBuddyChatProps) {
                   : "bg-muted rounded-bl-md"
               )}
             >
-              {msg.content ? (
-                msg.role === "assistant" ? (
-                  <ReactMarkdown
-                    components={{
-                      p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                      ul: ({ children }) => <ul className="mb-2 ml-4 list-disc last:mb-0">{children}</ul>,
-                      ol: ({ children }) => <ol className="mb-2 ml-4 list-decimal last:mb-0">{children}</ol>,
-                      li: ({ children }) => <li className="mb-0.5">{children}</li>,
-                      strong: ({ children }) => <strong className="font-bold">{children}</strong>,
-                      h1: ({ children }) => <p className="mb-1 font-bold text-base">{children}</p>,
-                      h2: ({ children }) => <p className="mb-1 font-bold text-base">{children}</p>,
-                      h3: ({ children }) => <p className="mb-1 font-bold">{children}</p>,
-                      code: ({ children }) => <code className="rounded bg-black/10 px-1 py-0.5 text-xs">{children}</code>,
-                      a: ({ children, href }) =>
-                        href && ALLOWED_LINK.test(href) ? (
-                          <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
-                            {children}
-                          </a>
-                        ) : (
-                          <>{children}</>
-                        ),
-                      img: () => null,
-                    }}
-                  >
-                    {msg.content}
-                  </ReactMarkdown>
-                ) : (
-                  msg.content
-                )
-              ) : (
-                <span className="inline-flex gap-1 text-muted-foreground" role="img" aria-label="Buffy denkt na">
-                  <span className="animate-bounce">·</span>
-                  <span className="animate-bounce [animation-delay:0.1s]">·</span>
-                  <span className="animate-bounce [animation-delay:0.2s]">·</span>
-                </span>
-              )}
+              {msg.role === "assistant" ? <ChatAnswer content={msg.content} live={i >= messages.length} /> : msg.content}
             </div>
           </div>
         ))}
 
+        {/* Tot de eerste zin af is */}
+        {streaming === "" && (
+          <BuffyThinking buffyClassName="w-14">
+            <span className="block rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5 text-[15px] font-normal">Buffy denkt na...</span>
+          </BuffyThinking>
+        )}
+
         {notice && (
           <div className="flex gap-2 justify-start" role="alert">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gres-yellow/30 to-green-400/20 text-sm mt-0.5">
-              🦬
-            </div>
+            <Buffy mood="aanmoedigen" className="mt-0.5 w-9 self-start" />
             <div className="max-w-[80%] rounded-2xl rounded-bl-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3.5 py-2.5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
               {notice}
             </div>
           </div>
         )}
       </div>
+      <p role="status" className="sr-only">{announcement}</p>
       {/* Scroll-naar-beneden knop */}
       {showScrollBtn && (
         <button

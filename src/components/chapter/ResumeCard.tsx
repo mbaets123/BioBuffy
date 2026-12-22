@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BuffyMascot } from "@/components/buffy/BuffyMascot";
 import { LAST_PARAGRAPH_KEY, useMadeCounts, type ParagraphTotal } from "@/lib/progress";
 import { useStoredState } from "@/lib/use-stored-state";
 
@@ -26,9 +27,7 @@ export function ResumeCard({ paragraphs }: { paragraphs: ResumeParagraph[] }) {
       href={paragraph.href}
       className="mx-auto mt-4 flex max-w-xl items-center gap-4 rounded-2xl border border-gres-yellow/50 bg-card px-4 py-3 shadow-md transition-all hover:border-gres-yellow hover:shadow-lg"
     >
-      <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gres-yellow/25 text-xl">
-        🦬
-      </span>
+      <BuffyMascot mood="blij" className="w-14" />
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium text-muted-foreground">Ga verder waar je was</span>
         <span className="block font-semibold leading-snug text-gres-blue">{paragraph.title}</span>
