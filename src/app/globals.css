@@ -161,6 +161,12 @@
     outline: 3px solid var(--gres-blue-text);
     outline-offset: 2px;
   }
+  /* Tailwind 4 geeft knoppen een pijltje. Alles waar je op kunt klikken krijgt hier een handje;
+     wat (even) uit staat niet, want daar gebeurt niets. */
+  :is(a[href], button, summary, select, input[type="checkbox"], input[type="radio"],
+    [role="button"], [role="radio"], [role="checkbox"], [role="tab"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
 }
 
 @keyframes fade-in {

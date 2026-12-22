@@ -42,7 +42,7 @@ export function ImageLightbox({ src, alt }: ImageLightboxProps) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="group relative w-full cursor-zoom-in rounded-xl"
+        className="group relative w-full rounded-xl"
         aria-label={`${alt} vergroten`}
       >
         {isLocal ? (
@@ -70,9 +70,9 @@ export function ImageLightbox({ src, alt }: ImageLightboxProps) {
           onClose={() => setOpen(false)}
           className="m-0 h-dvh max-h-none w-screen max-w-none bg-black/85 text-white backdrop:bg-transparent"
         >
-          <div className="flex h-full overflow-auto p-4 pt-20" onClick={close}>
+          <div className="flex h-full cursor-pointer overflow-auto p-4 pt-20" onClick={close}>
             {/* m-auto centreert, en laat bij een te brede afbeelding wel de linkerkant bereikbaar */}
-            <div className="m-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="m-auto cursor-auto" onClick={(e) => e.stopPropagation()}>
               {isLocal ? (
                 <Image src={src} alt={alt} width={2400} height={1350} sizes="(min-width: 1100px) 94vw, 1000px" className={largeClass} />
               ) : (

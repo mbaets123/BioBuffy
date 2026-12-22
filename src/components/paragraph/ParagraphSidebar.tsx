@@ -47,7 +47,7 @@ export function ParagraphSidebar({ chapter }: ParagraphSidebarProps) {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-20 bg-black/20" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-20 cursor-pointer bg-black/20" onClick={() => setOpen(false)} />
           <nav
             id="paragrafenmenu"
             aria-label={`Paragrafen van hoofdstuk ${chapter.order}`}
