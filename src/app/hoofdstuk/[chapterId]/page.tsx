@@ -61,11 +61,12 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
           chapterTitle={`Hoofdstuk ${chapter.order}: ${chapter.title}`}
           paragraphs={chapter.paragraphs.map(p => ({ id: p.id, title: `${chapter.order}.${p.order} ${p.title}` }))}
         >
-          {chapter.paragraphs.map((paragraph) => (
+          {chapter.paragraphs.map((paragraph, i) => (
             <Link
               key={paragraph.id}
               href={`/hoofdstuk/${chapter.id}/${paragraph.id}`}
-              className="rounded-xl"
+              className="golfje rounded-xl"
+              style={{ "--i": i } as React.CSSProperties}
             >
               <Card
                 className={`group relative h-full overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${

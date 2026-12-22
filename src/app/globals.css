@@ -166,7 +166,7 @@
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -175,7 +175,34 @@
 }
 
 .animate-fade-in {
-  animation: fade-in 0.3s ease-out;
+  animation: fade-in 0.2s ease-out;
+}
+
+@keyframes verschijn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Laadscherm: staat stil, en komt pas als het laden echt even duurt */
+.skelet {
+  animation: verschijn 0.2s ease-out 0.15s backwards;
+}
+
+/* Zin in het antwoord van Buffy die net af is (zie lib/motion/sentences.ts) */
+.zin {
+  animation: verschijn 0.26s ease-out;
+}
+
+/* Paragraafkaarten komen vlak na elkaar omhoog; --i is de plek in de rij */
+@keyframes golfje {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.golfje {
+  animation: golfje 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) calc(40ms + var(--i, 0) * 40ms) backwards;
 }
 
 /* Wie op zijn apparaat "minder beweging" aanzet, krijgt geen animaties of overgangen. */
