@@ -2,12 +2,16 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { normalize, isCloseEnough } from "@/lib/text-utils";
 import { evaluateAnswer, MAX_ANSWER_LENGTH, type Evaluation } from "@/lib/evaluate";
+import { Buffy, type BuffyMood } from "@/components/buffy/Buffy";
+import { BuffyThinking } from "@/components/buffy/BuffyThinking";
+import { Appear } from "@/lib/motion/Appear";
+import { AnswerOptions, GUIDE_MS } from "./AnswerOptions";
+import { FeedbackBox } from "./FeedbackBox";
 
 interface AIQuestion {
   type: "multiple-choice" | "fill-in" | "open";
@@ -51,6 +55,18 @@ const TYPE_OPTIONS: { type: QuestionType; label: string; emoji: string }[] = [
 
 function randomIntro(): string {
   return BUFFEL_INTROS[Math.floor(Math.random() * BUFFEL_INTROS.length)];
+}
+
+/** Buffy met een tekstballon. */
+function BuffySays({ mood = "blij", children }: { mood?: BuffyMood; children: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-start gap-3">
+      <Buffy mood={mood} className="w-14" />
+      <div className="mt-1 rounded-2xl rounded-tl-sm border border-gres-blue/10 bg-white px-4 py-2.5 text-sm shadow-sm dark:bg-gray-800">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 interface AIQuestionGeneratorProps {
@@ -109,10 +125,16 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
   // Elk scherm vervangt het vorige: houd de focus erbij, zodat toetsenbord en schermlezer
   // niet terugvallen naar het begin van de pagina
   const panelRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
+      return;
+    }
+    // De vraag blijft staan bij het nakijken: alleen de focus gaat naar het resultaat
+    if (phase === "feedback") {
+      resultRef.current?.focus({ preventScroll: true });
       return;
     }
     panelRef.current?.focus({ preventScroll: true });
@@ -236,12 +258,12 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
           onClick={startPicking}
           className="group flex items-center gap-2 rounded-full border-2 border-dashed border-gres-yellow/40 bg-gres-yellow/10 px-5 py-3 text-sm font-semibold text-gres-blue transition-all hover:border-gres-yellow hover:bg-gres-yellow/20 hover:shadow-md"
         >
-          <span className="text-lg transition-transform group-hover:scale-110">🦬</span>
+          <Buffy className="w-7" />
           Maak een nieuwe vraag
         </button>
         {count > 0 && (
           <span className="text-xs text-muted-foreground">
-            🦬 {count} extra {count === 1 ? "vraag" : "vragen"} geoefend!
+            {count} extra {count === 1 ? "vraag" : "vragen"} geoefend!
           </span>
         )}
       </div>
@@ -254,19 +276,12 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
       <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
         <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-5">
           {/* Buffy speech bubble */}
-          <div className="mb-4 flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gres-blue text-lg shadow-md">
-              🦬
-            </span>
-            <div className="rounded-2xl rounded-tl-sm bg-white dark:bg-gray-800 border border-gres-blue/10 px-4 py-2.5 shadow-sm">
-              <p className="text-sm font-medium text-foreground">
-                {intro}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Kies een niveau en een soort vraag, dan bedenk ik er een.
-              </p>
-            </div>
-          </div>
+          <BuffySays>
+            <p className="font-medium">{intro}</p>
+            <p className="mt-1 text-muted-foreground">
+              Kies een niveau en een soort vraag, dan bedenk ik er een.
+            </p>
+          </BuffySays>
 
           {error && (
             <p role="alert" className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3 py-2 text-center text-sm text-amber-900 dark:text-amber-200">
@@ -329,7 +344,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
             onClick={() => generateQuestion(selectedType)}
             className="w-full bg-gres-blue hover:bg-gres-blue-light text-white"
           >
-            🦬 Maak een vraag
+            <Buffy className="w-6" /> Maak een vraag
           </Button>
 
           <button
@@ -349,20 +364,8 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
       <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
         <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-6">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gres-blue text-lg shadow-md animate-bounce">
-                🦬
-              </span>
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  Buffy denkt na over een goede vraag...
-                </p>
-                <div className="mt-1 flex gap-1">
-                  <span className="h-2 w-2 rounded-full bg-gres-yellow animate-bounce" style={{ animationDelay: "0ms" }} />
-                  <span className="h-2 w-2 rounded-full bg-gres-yellow animate-bounce" style={{ animationDelay: "150ms" }} />
-                  <span className="h-2 w-2 rounded-full bg-gres-yellow animate-bounce" style={{ animationDelay: "300ms" }} />
-                </div>
-              </div>
+            <div role="status">
+              <BuffyThinking buffyClassName="w-16">Buffy denkt na over een goede vraag...</BuffyThinking>
             </div>
             <button
               onClick={handleCancelLoading}
@@ -376,25 +379,24 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
     );
   }
 
-  // Phase: answering — show the generated question
-  if (phase === "answering" && question) {
+  // Phase: answering en feedback. Eén scherm: de vraag en de opties blijven staan als je
+  // antwoord nagekeken is, net als bij de gewone oefenvragen.
+  if ((phase === "answering" || phase === "feedback") && question) {
+    const answering = phase === "answering";
+    const isOpen = question.type === "open";
+    const isChoice = question.type === "multiple-choice" && !!question.options;
+    const score = isOpen ? evaluation?.score : isCorrect ? "goed" : "fout";
+    const feedbackDelay = isChoice && !isCorrect ? GUIDE_MS + 60 : 60;
+
     return (
       <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
-        <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-5">
-          {/* Buffy intro */}
-          <div className="mb-4 flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gres-blue text-lg shadow-md">
-              🦬
-            </span>
-            <div className="rounded-2xl rounded-tl-sm bg-white dark:bg-gray-800 border border-gres-blue/10 px-4 py-2.5 shadow-sm">
-              <p className="text-sm font-medium text-foreground">
-                Fire! Hier je vraag: 🔥
-              </p>
-            </div>
-          </div>
+        <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-4 sm:p-5">
+          <BuffySays>
+            <p className="font-medium">Fire! Hier je vraag: 🔥</p>
+          </BuffySays>
 
           {/* Question card */}
-          <div className="rounded-2xl border bg-card p-5">
+          <div className="rounded-2xl border bg-card p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-sm font-bold text-muted-foreground">
                 Vraag van Buffy
@@ -402,7 +404,7 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
               <span className="rounded-full bg-gres-yellow/20 px-2.5 py-0.5 text-xs font-semibold text-gres-blue">
                 {question.type === "multiple-choice" && "Meerkeuze"}
                 {question.type === "fill-in" && "Invulvraag"}
-                {question.type === "open" && "Open vraag"}
+                {isOpen && "Open vraag"}
               </span>
             </div>
 
@@ -410,215 +412,150 @@ export function AIQuestionGenerator({ paragraphId, startOpen, onIdle, onQuestion
               {question.question}
             </p>
 
-            <div className="space-y-3">
-              {question.type === "multiple-choice" && question.options && (
-                <RadioGroup aria-labelledby="ai-vraag" value={answer} onValueChange={setAnswer}>
-                  {question.options.map((option, i) => (
-                    <label
-                      key={i}
-                      className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-base transition-all hover:bg-gres-blue/5",
-                        answer === option && "border-gres-blue bg-gres-blue/5"
-                      )}
-                    >
-                      <RadioGroupItem value={option} />
-                      {option}
-                    </label>
-                  ))}
-                </RadioGroup>
-              )}
+            {isChoice && (
+              <AnswerOptions
+                options={question.options!}
+                value={answer}
+                onValueChange={setAnswer}
+                correctAnswer={question.answer}
+                checked={!answering}
+                labelledBy="ai-vraag"
+                className="mb-3"
+              />
+            )}
 
-              {question.type === "fill-in" && (
-                <Input
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  placeholder="Typ je antwoord..."
-                  aria-labelledby="ai-vraag"
-                  autoComplete="off"
-                  onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                />
-              )}
-
-              {question.type === "open" && (
-                <Textarea
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  placeholder="Schrijf je antwoord..."
-                  aria-labelledby="ai-vraag"
-                  maxLength={MAX_ANSWER_LENGTH}
-                  className="min-h-24"
-                />
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  onClick={handleSubmit}
-                  disabled={!answer.trim()}
-                  className="bg-gres-blue hover:bg-gres-blue-light text-white"
-                >
-                  {question.type === "open" ? "🦬 Laat Buffy nakijken" : "Controleer"}
-                </Button>
-                <Button
-                  onClick={handleReset}
-                  variant="outline"
-                  className="text-muted-foreground"
-                >
-                  Annuleren
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Phase: feedback — show result with personalized feedback
-  if (phase === "feedback" && question) {
-    return (
-      <div ref={panelRef} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none animate-fade-in">
-        <div className="rounded-2xl border-2 border-gres-yellow/30 bg-gradient-to-br from-gres-yellow/10 to-gres-blue/5 p-5">
-          {/* Buffy feedback */}
-          <div className="mb-4 flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gres-blue text-lg shadow-md">
-              🦬
-            </span>
-            <div
-              className={cn(
-                "rounded-2xl rounded-tl-sm border px-4 py-2.5 shadow-sm",
-                question.type === "open" && !evaluation ? "bg-gres-blue/5 border-gres-blue/15" : "",
-                question.type === "open" && evaluation?.score === "deels" ? "bg-yellow-50 dark:bg-yellow-950/30 border-yellow-200" : "",
-              )}
-              style={
-                question.type === "open"
-                  ? evaluation?.score === "goed"
-                    ? { backgroundColor: "rgba(138,185,174,0.15)", borderColor: "#8AB9AE" }
-                    : evaluation?.score === "fout"
-                    ? { backgroundColor: "rgba(233,78,91,0.08)", borderColor: "#E94E5B" }
-                    : undefined
-                  : isCorrect
-                  ? { backgroundColor: "rgba(138,185,174,0.15)", borderColor: "#8AB9AE" }
-                  : { backgroundColor: "rgba(233,78,91,0.08)", borderColor: "#E94E5B" }
-              }
-            >
-              {question.type === "open" ? (
-                <div role="status" className="text-sm font-medium text-foreground">
-                  <p>
-                    {evaluating
-                      ? "Even kijken naar je antwoord... 🧠"
-                      : evaluation
-                        ? evaluation.feedback
-                        : evalFailed
-                          ? "Ik kon je antwoord nu even niet nakijken. Vergelijk het zelf met het voorbeeld hieronder 📝"
-                          : "Goed bezig! Vergelijk je antwoord met het voorbeeld 📝"}
-                  </p>
-                  {evaluation?.tip && (
-                    <p className="mt-1 font-normal text-foreground/70">💡 {evaluation.tip}</p>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm font-medium text-foreground">
-                  {isCorrect
-                    ? (question.feedbackCorrect || "Goed zo bro! 🔥✅")
-                    : (question.feedbackWrong || "Bijna! Maar geen stress 💪")}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Result */}
-          <div className="rounded-2xl border bg-card p-5 space-y-3">
-            <p className="text-base font-medium leading-relaxed text-muted-foreground">
-              {question.question}
-            </p>
-
-            {/* Open question: AI evaluation */}
-            {question.type === "open" ? (
+            {answering ? (
               <div className="space-y-3">
-                {/* Jouw antwoord */}
-                <div className="rounded-lg bg-white dark:bg-gray-800 border border-gres-blue/10 p-3">
-                  <p className="mb-1 text-xs font-bold text-muted-foreground">
-                    Jouw antwoord
-                  </p>
-                  <p className="text-sm text-foreground/80">{answer}</p>
-                </div>
-
-                {/* Voorbeeldantwoord + uitleg — inklapbaar */}
-                <button
-                  onClick={() => setShowExample(!showExample)}
-                  aria-expanded={showExample}
-                  className="flex w-full items-center min-h-11 gap-2 rounded-lg border border-gres-yellow/30 bg-gres-yellow/5 px-3 py-2.5 text-left text-sm font-medium text-gres-blue transition-colors hover:bg-gres-yellow/10"
-                >
-                  <span className={cn("transition-transform text-xs", showExample && "rotate-90")}>▶</span>
-                  Bekijk het voorbeeldantwoord en de uitleg
-                </button>
-                {showExample && (
-                  <div className="rounded-xl bg-gres-yellow/10 border border-gres-yellow/20 p-4 space-y-2 animate-fade-in">
-                    <p className="text-sm text-foreground/80">
-                      <span className="font-semibold text-gres-blue">Voorbeeldantwoord: </span>
-                      {question.answer}
-                    </p>
-                    <p className="text-sm leading-relaxed text-foreground/70">
-                      <span className="font-semibold text-gres-blue">Uitleg: </span>
-                      {question.explanation}
-                    </p>
-                  </div>
+                {question.type === "fill-in" && (
+                  <Input
+                    value={answer}
+                    onChange={(e) => setAnswer(e.target.value)}
+                    placeholder="Typ je antwoord..."
+                    aria-labelledby="ai-vraag"
+                    autoComplete="off"
+                    onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+                  />
                 )}
+
+                {isOpen && (
+                  <Textarea
+                    value={answer}
+                    onChange={(e) => setAnswer(e.target.value)}
+                    placeholder="Schrijf je antwoord..."
+                    aria-labelledby="ai-vraag"
+                    maxLength={MAX_ANSWER_LENGTH}
+                    className="min-h-24"
+                  />
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={!answer.trim()}
+                    className="bg-gres-blue hover:bg-gres-blue-light text-white"
+                  >
+                    {isOpen && <Buffy className="w-6" />}
+                    {isOpen ? "Laat Buffy nakijken" : "Controleer"}
+                  </Button>
+                  <Button
+                    onClick={handleReset}
+                    variant="outline"
+                    className="text-muted-foreground"
+                  >
+                    Annuleren
+                  </Button>
+                </div>
               </div>
             ) : (
-              /* MC / fill-in: compact score */
-              <div className="space-y-3">
-                <div
-                  className="rounded-xl px-4 py-3 border"
-                  style={
-                    isCorrect
-                      ? { backgroundColor: "rgba(138,185,174,0.15)", borderColor: "#8AB9AE" }
-                      : { backgroundColor: "rgba(233,78,91,0.08)", borderColor: "#E94E5B" }
-                  }
-                >
-                  <p className="text-sm">
-                    <span className="font-bold">{isCorrect ? "✅ Goed zo!" : "❌ Helaas, niet juist."}</span>
-                    {!isCorrect && (
-                      <span className="text-foreground/60"> — Het goede antwoord is: <span className="font-semibold text-foreground/80">{question.answer}</span></span>
-                    )}
-                  </p>
+              <div ref={resultRef} tabIndex={-1} className="space-y-3 outline-none">
+                {!isChoice && (
+                  <div className="rounded-xl border border-gres-blue/10 bg-background p-4">
+                    <p className="mb-1 text-xs font-bold text-muted-foreground">Jouw antwoord</p>
+                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{answer}</p>
+                  </div>
+                )}
+
+                {/* Voor een open vraag komt het oordeel later binnen: voorlezen zodra het er is */}
+                <div role={isOpen ? "status" : undefined}>
+                  {isOpen && evaluating && <BuffyThinking>Buffy leest je antwoord...</BuffyThinking>}
+                  {isOpen && evalFailed && (
+                    <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+                      Ik kon je antwoord nu even niet nakijken. Vergelijk het zelf met het voorbeeld hieronder.
+                    </p>
+                  )}
+                  {score && (
+                    <FeedbackBox score={score} delay={feedbackDelay}>
+                      <div className="mt-1 space-y-2 text-sm leading-relaxed">
+                        {isOpen ? (
+                          <>
+                            <p>{evaluation?.feedback}</p>
+                            {evaluation?.tip && <p>💡 <strong>Tip:</strong> {evaluation.tip}</p>}
+                          </>
+                        ) : (
+                          <p>{isCorrect ? question.feedbackCorrect : question.feedbackWrong || "Geen stress, kijk even naar de uitleg 💪"}</p>
+                        )}
+                        {question.type === "fill-in" && !isCorrect && (
+                          <p>Het goede antwoord is: <strong>{question.answer}</strong></p>
+                        )}
+                      </div>
+                    </FeedbackBox>
+                  )}
                 </div>
 
-                {/* Uitleg — altijd zichtbaar bij MC/fill-in */}
-                <div className="rounded-xl bg-gres-yellow/10 border border-gres-yellow/20 p-4">
-                  <p className="text-sm leading-relaxed text-foreground/80">
-                    <span className="font-semibold text-gres-blue">Uitleg: </span>
-                    {question.explanation}
-                  </p>
+                {/* Bij een open vraag staat het voorbeeldantwoord achter een knop: eerst zelf denken */}
+                {isOpen && (
+                  <button
+                    onClick={() => setShowExample(!showExample)}
+                    aria-expanded={showExample}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-gres-yellow/40 bg-gres-yellow/10 px-4 text-left text-sm font-semibold text-gres-blue transition-colors hover:bg-gres-yellow/20"
+                  >
+                    <span aria-hidden="true" className={cn("text-xs transition-transform", showExample && "rotate-90")}>▶</span>
+                    Bekijk het voorbeeldantwoord en de uitleg
+                  </button>
+                )}
+
+                {(!isOpen || showExample) && (
+                  <Appear delay={isOpen ? 0 : feedbackDelay + 60} className="space-y-3 rounded-xl border border-gres-yellow/20 bg-gres-yellow/10 p-4 text-sm leading-relaxed">
+                    {isOpen && (
+                      <div>
+                        <p className="mb-1 text-xs font-bold text-gres-blue">Voorbeeldantwoord</p>
+                        <p>{question.answer}</p>
+                      </div>
+                    )}
+                    <div>
+                      <p className="mb-1 text-xs font-bold text-gres-blue">Uitleg</p>
+                      <p>{question.explanation}</p>
+                    </div>
+                  </Appear>
+                )}
+
+                {/* Actions */}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button
+                    onClick={() => generateQuestion(selectedType)}
+                    className="bg-gres-blue hover:bg-gres-blue-light text-white"
+                  >
+                    <Buffy className="w-6" /> Nog zo&apos;n vraag
+                  </Button>
+                  <Button onClick={startPicking} variant="outline">
+                    Ander niveau
+                  </Button>
+                  <Button
+                    onClick={handleReset}
+                    variant="outline"
+                    className="text-muted-foreground"
+                  >
+                    Klaar
+                  </Button>
                 </div>
               </div>
             )}
-
-            {/* Actions */}
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button
-                onClick={() => generateQuestion(selectedType)}
-                className="bg-gres-blue hover:bg-gres-blue-light text-white"
-              >
-                🦬 Nog zo&apos;n vraag
-              </Button>
-              <Button onClick={startPicking} variant="outline">
-                Ander niveau
-              </Button>
-              <Button
-                onClick={handleReset}
-                variant="outline"
-                className="text-muted-foreground"
-              >
-                Klaar
-              </Button>
-            </div>
           </div>
 
           {/* Counter */}
-          {count > 0 && (
+          {!answering && count > 0 && (
             <p className="mt-3 text-center text-sm text-muted-foreground">
-              🦬 {count} extra {count === 1 ? "vraag" : "vragen"} geoefend!
+              {count} extra {count === 1 ? "vraag" : "vragen"} geoefend!
             </p>
           )}
         </div>
