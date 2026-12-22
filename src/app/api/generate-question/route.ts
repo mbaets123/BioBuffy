@@ -84,7 +84,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Pas tellen als het verzoek klopt: een klas deelt één IP en één teller.
-  if (isOverLimit(getClientIp(req), "generate")) {
+  const ip = getClientIp(req);
+  if (isOverLimit(ip, "generate")) {
     return jsonError("Te veel verzoeken. Wacht even en probeer het opnieuw.", 429);
   }
 
@@ -121,6 +122,8 @@ export async function POST(req: NextRequest) {
     /** Klopt inhoudelijk, maar is makkelijker of moeilijker dan gevraagd: beter dan geen vraag. */
     let spare: GeneratedQuestion | null = null;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      // Elke poging kost twee AI-aanroepen en telt dus mee. Is de limiet op, dan volgt hieronder een vraag zonder AI.
+      if (attempt > 1 && isOverLimit(ip, "generate")) break;
       const assignment = chooseAssignment(context, sameLevel, difficulty, questionType, previousQuestions);
       const question = await makeQuestion(apiKey, context, assignment, previousQuestions);
       if (question && fitsLevel(question, difficulty)) return send(question);
@@ -129,7 +132,7 @@ export async function POST(req: NextRequest) {
     }
     if (spare) return send(spare);
 
-    // Drie keer niets bruikbaars: dan een vraag van de docent zelf, als die er is
+    // Niets bruikbaars: dan een vraag van de docent zelf, als die er is
     const own = sameLevel.filter((q) => q.type === questionType);
     if (own.length > 0) {
       const q = own[Math.floor(Math.random() * own.length)];
