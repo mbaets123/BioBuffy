@@ -11,6 +11,12 @@ import { evaluateAnswer, MAX_ANSWER_LENGTH } from "@/lib/evaluate";
 import { toetsKey } from "@/lib/progress";
 import { useStoredState } from "@/lib/use-stored-state";
 import type { Question } from "@/types";
+import { Buffy } from "@/components/buffy/Buffy";
+import { BuffyThinking } from "@/components/buffy/BuffyThinking";
+import { EASE, FADE } from "@/lib/motion/motion";
+import { useMotion } from "@/lib/motion/use-motion";
+import { QuestionSlide, type Step } from "./QuestionSlide";
+import { ResultMark, type Mark } from "./ResultMark";
 
 /* ─── types ─────────────────────────────────────────────────── */
 
@@ -99,13 +105,112 @@ function formatPoints(points: number): string {
 function cijferColor(c: number): string {
   if (c >= 7)   return "text-green-700 dark:text-green-400";
   if (c >= 5.5) return "text-amber-700 dark:text-amber-400";
-  return "text-red-600 dark:text-red-400";
+  return "text-gres-blue"; // geen rood: onvoldoende staat er al, en wat nu helpt is oefenen
 }
 
 function formatTime(s: number): string {
   const m   = Math.floor(s / 60);
   const sec = s % 60;
   return `${m}:${sec.toString().padStart(2, "0")}`;
+}
+
+/** Eén uitslag per vraag, voor de rij vakjes boven het cijfer. */
+function markOf(a: ToetsAnswer | undefined): Mark {
+  if (!a) return "todo";
+  if (a.unassessed) return "unchecked";
+  if (a.score === 1) return "correct";
+  if (a.score === 0.5) return "partial";
+  return a.skipped ? "skipped" : "wrong";
+}
+
+const MARK_WORDS: Record<Mark, string> = {
+  correct: "goed", partial: "deels goed", wrong: "fout", skipped: "overgeslagen",
+  unchecked: "niet nagekeken", todo: "niet gemaakt", open: "zelf vergeleken",
+};
+
+/* ─── onderdelen ────────────────────────────────────────────── */
+
+/** Bolletje per vraag. De ring schuift mee naar de vraag waar je nu bent. */
+function QuestionDots({ questions, answers, currentIdx, step }: {
+  questions: ToetsQuestion[]; answers: ToetsAnswer[]; currentIdx: number; step: Step | null;
+}) {
+  const ringRef = useRef<HTMLSpanElement>(null);
+  useMotion(step?.n ?? null, (m) => {
+    const dot = ringRef.current?.parentElement;
+    const from = (step?.direction === 1 ? dot?.previousElementSibling : dot?.nextElementSibling) as HTMLElement | null | undefined;
+    if (!dot || !from) return;
+    void m.animate(ringRef.current, [
+      { transform: `translate(${from.offsetLeft - dot.offsetLeft}px, ${from.offsetTop - dot.offsetTop}px)` },
+      { transform: "none" },
+    ], { duration: 260, easing: EASE.inOut });
+  });
+
+  return (
+    <div aria-hidden="true" className="relative mb-4 flex flex-wrap gap-2 px-1">
+      {questions.map((q, i) => {
+        const a = answers.find(ans => ans.questionId === q.id);
+        const isCurrent = i === currentIdx;
+        return (
+          <div key={q.id} className="relative h-2 w-2 shrink-0 rounded-full"
+            style={{ background: isCurrent ? C : a?.skipped ? "#9ca3af" : a ? `${C}80` : "#9ca3af55" }}>
+            {isCurrent && (
+              <span ref={ringRef} className="absolute -inset-1 rounded-full border-2" style={{ borderColor: C }} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** "Laatste minuut": schuift één keer in beeld en staat daarna stil. */
+function TimeMessage({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useMotion("start", (m) => void m.animate(ref.current, [
+    { opacity: 0, transform: "translateX(-8px)" },
+    { opacity: 1, transform: "none" },
+  ], { duration: 300 }));
+  return <span ref={ref} className="block">{children}</span>;
+}
+
+/** De uitslag: eerst je antwoorden, vraag voor vraag, en die worden samen je cijfer. */
+function GradeReveal({ marks, children, grade }: { marks: Mark[]; grade: React.ReactNode; children: React.ReactNode }) {
+  const cellsRef = useRef<HTMLDivElement>(null);
+  const gradeRef = useRef<HTMLDivElement>(null);
+  const restRef = useRef<HTMLDivElement>(null);
+
+  useMotion("uitslag", (m) => {
+    const cells = [...(cellsRef.current?.children ?? [])];
+    // Bij dertig vragen gaat elk vakje sneller: het geheel duurt nooit langer dan een seconde
+    const pace = Math.min(55, 700 / Math.max(cells.length, 1));
+    const end = cells.length * pace + 160;
+    cells.forEach((cell, i) => void m.animate(cell, [
+      { opacity: 0, transform: "translateY(10px) scale(.5)" },
+      { opacity: 1, transform: "none" },
+    ], { duration: 240, delay: i * pace }));
+    void m.animate(gradeRef.current, [
+      { opacity: 0, transform: "scale(.82)" },
+      { opacity: 1, transform: "none" },
+    ], { duration: 320, delay: end });
+    void m.animate(restRef.current, FADE, { duration: 240, delay: end + 200 });
+  });
+
+  const words = (Object.keys(MARK_WORDS) as Mark[])
+    .map(mark => ({ word: MARK_WORDS[mark], n: marks.filter(x => x === mark).length }))
+    .filter(({ n }) => n > 0)
+    .map(({ word, n }) => `${n} ${word}`)
+    .join(", ");
+
+  return (
+    <div className="mb-6 text-center">
+      <p className="mb-2 text-sm font-bold text-muted-foreground">Jouw cijfer</p>
+      <div ref={cellsRef} role="img" aria-label={`Je antwoorden: ${words}`} className="mx-auto mb-3 flex max-w-md flex-wrap justify-center gap-1.5">
+        {marks.map((mark, i) => <ResultMark key={i} mark={mark} className="h-6 w-6" />)}
+      </div>
+      <div ref={gradeRef}>{grade}</div>
+      <div ref={restRef}>{children}</div>
+    </div>
+  );
 }
 
 /* ─── component ─────────────────────────────────────────────── */
@@ -154,6 +259,16 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   const [stoppedEarly, setStoppedEarly] = useState(false);
   // stop confirmation
   const [stopConfirm, setStopConfirm] = useState(false);
+
+  /* ── volgende of vorige vraag laten schuiven ── */
+  const [step, setStep] = useState<Step | null>(null);
+  const questionRef = useRef<HTMLDivElement>(null);
+
+  function goTo(idx: number, direction: Step["direction"]) {
+    const leaving = (questionRef.current?.cloneNode(true) ?? null) as HTMLElement | null;
+    setStep(prev => ({ n: (prev?.n ?? 0) + 1, direction, leaving }));
+    setCurrentIdx(idx);
+  }
 
   /* ── timer ── */
   const stopTimer = useCallback(() => {
@@ -227,6 +342,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
       shuffledOptions: q.options ? shuffle(q.options) : undefined,
     }));
     setTestQuestions(shuffled);
+    setStep(null);
     setAnswers([]);
     setCurrentIdx(0);
     setCurrentAnswer("");
@@ -241,6 +357,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
   /* resume saved test */
   function handleResume(state: SavedTestState) {
     setTestQuestions(state.testQuestions);
+    setStep(null);
     setAnswers(state.answers);
     setCurrentIdx(state.currentIdx);
     setCurrentAnswer("");
@@ -279,7 +396,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
 
     if (currentIdx + 1 < testQuestions.length) {
       saveProgress(updated, currentIdx + 1);
-      setCurrentIdx(i => i + 1);
+      goTo(currentIdx + 1, 1);
     } else {
       stopTimer();
       setTimeTaken(timeLimitSec - timeLeftRef.current);
@@ -305,7 +422,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
 
     if (currentIdx + 1 < testQuestions.length) {
       saveProgress(updated, currentIdx + 1);
-      setCurrentIdx(i => i + 1);
+      goTo(currentIdx + 1, 1);
     } else {
       stopTimer();
       setTimeTaken(timeLimitSec - timeLeftRef.current);
@@ -323,7 +440,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     const remaining = answers.filter(a => a.questionId !== prevQ.id);
     setAnswers(remaining);
     setCurrentAnswer(prevAns?.studentAnswer ?? "");
-    setCurrentIdx(prevIdx);
+    goTo(prevIdx, -1);
     saveProgress(remaining, prevIdx);
   }
 
@@ -503,10 +620,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
 
           {/* Header */}
           <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl text-white shadow-md"
-              style={{ background: C }}>
-              🦬
-            </div>
+            <Buffy mood="blij" className="w-14" />
             <div>
               <h2 className="text-lg font-bold text-foreground">Oefentoets</h2>
               <p className="text-sm text-muted-foreground">{paragraphTitle}</p>
@@ -678,8 +792,9 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     const q           = testQuestions[currentIdx];
     if (!q) return null;
     const pct         = currentIdx / testQuestions.length;
-    const timerUrgent = timeLeft > 0 && timeLeft <= 120;
-    const timerAlmost = timeLeft > 0 && timeLeft <= 30;
+    // Eén keer melden en dan stilstaan: een knipperende klok helpt niemand nadenken
+    const lastMinute  = timeLeft > 0 && timeLeft <= 60;
+    const timeMessage = !lastMinute ? null : timeLeft > 30 ? "Laatste minuut" : "Rond je antwoord af";
 
     return (
       <div>
@@ -688,54 +803,32 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           {/* Top bar: timer + progress counter */}
           <div className="mb-3 flex items-center gap-3">
             <div className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-base font-bold tabular-nums shrink-0 transition-colors",
-                timerAlmost ? "bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400"
-                  : timerUrgent ? "bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400"
-                    : "")}
-              style={!timerAlmost && !timerUrgent ? { background: `${C}18`, color: C_TEXT } : {}}>
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-base font-bold tabular-nums shrink-0 transition-colors duration-700",
+                lastMinute && "bg-[#FBD877] text-[#5A3B00]")}
+              style={!lastMinute ? { background: `${C}18`, color: C_TEXT } : undefined}>
               <span aria-hidden="true">⏱</span>
               <span className="sr-only">Tijd over:</span>
               <span>{formatTime(timeLeft)}</span>
             </div>
-            <div className="flex flex-1 items-center gap-2">
-              <div className="relative h-2 w-full overflow-hidden rounded-full" style={{ background: `${C}15` }}>
-                <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
-                  style={{ width: `${pct * 100}%`, background: C }} />
+            {/* Staat naast de klok, zodat de vraag niet verspringt als de zin erbij komt */}
+            <p role="status" className="text-sm leading-tight font-semibold text-amber-900 empty:-ml-3 dark:text-[#FBD877]">
+              {timeMessage && <TimeMessage key={timeMessage}>{timeMessage}</TimeMessage>}
+            </p>
+            <div className="ml-auto flex flex-1 items-center justify-end gap-2">
+              <div className={cn("relative h-2 w-full overflow-hidden rounded-full", lastMinute && "max-sm:hidden")} style={{ background: `${C}15` }}>
+                <div className="absolute inset-0 origin-left rounded-full transition-transform duration-300"
+                  style={{ transform: `scaleX(${pct})`, background: C }} />
               </div>
               <span className="text-sm font-semibold text-muted-foreground whitespace-nowrap">
-                Vraag {currentIdx + 1} van {testQuestions.length}
+                <span className={cn(lastMinute && "max-sm:sr-only")}>Vraag </span>{currentIdx + 1} van {testQuestions.length}
               </span>
             </div>
           </div>
 
-          <p role="status" className="mb-3 text-sm font-semibold text-gres-red empty:hidden">
-            {timerAlmost ? "Bijna tijd! Rond je antwoord af." : null}
-          </p>
-
-          {/* progress dots — one per question */}
-          <div aria-hidden="true" className="mb-4 flex flex-wrap gap-1.5 px-0.5">
-            {testQuestions.map((tq, i) => {
-              const a           = answers.find(ans => ans.questionId === tq.id);
-              const isCurrent   = i === currentIdx;
-              const isAnswered  = !!a && !a.skipped;
-              const isSkipped   = a?.skipped;
-              return (
-                <div key={tq.id}
-                  className={cn("h-2 w-2 rounded-full shrink-0 transition-all duration-200",
-                    isCurrent ? "scale-150" : "")}
-                  style={{
-                    background: isCurrent   ? C
-                      : isSkipped           ? "#d1d5db"
-                      : isAnswered          ? `${C}55`
-                      : "#e5e7eb",
-                    boxShadow: isCurrent ? `0 0 0 2px white, 0 0 0 3.5px ${C}` : undefined,
-                  }}
-                />
-              );
-            })}
-          </div>
+          <QuestionDots questions={testQuestions} answers={answers} currentIdx={currentIdx} step={step} />
 
           {/* Question card */}
+          <QuestionSlide step={step} cardRef={questionRef}>
           <div className="rounded-2xl border bg-card p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <span className={cn("text-xs font-bold", DIFF_LABELS[q.difficulty]?.color)}>
@@ -824,6 +917,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
               </div>
             </div>
           </div>
+          </QuestionSlide>
         </div>
       </div>
     );
@@ -835,11 +929,7 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
     return (
       <div>
         <div ref={cardRef} tabIndex={-1} className={cn(CARD_CLASS, "py-10 text-center")} style={CARD_STYLE}>
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full text-3xl animate-pulse"
-            style={{ background: `${C}18` }}>
-            🦬
-          </div>
-          <p className="text-base font-bold text-foreground mb-1">Buffy kijkt je antwoorden na...</p>
+          <BuffyThinking className="mb-1 flex-col text-base font-bold" buffyClassName="w-24">Buffy kijkt je antwoorden na...</BuffyThinking>
           <p className="text-sm text-muted-foreground mb-6">
             {assessProgress < assessTotal
               ? `Open vraag ${assessProgress + 1} van ${assessTotal}`
@@ -847,8 +937,8 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
           </p>
           <div className="relative h-3 w-full max-w-xs mx-auto overflow-hidden rounded-full"
             style={{ background: `${C}18` }}>
-            <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
-              style={{ width: `${pct * 100}%`, background: C }} />
+            <div className="absolute inset-y-0 left-0 rounded-full w-full origin-left transition-transform duration-500"
+              style={{ transform: `scaleX(${pct})`, background: C }} />
           </div>
         </div>
       </div>
@@ -863,29 +953,23 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
       <div>
         <div ref={cardRef} tabIndex={-1} className={CARD_CLASS} style={CARD_STYLE}>
 
-          {/* Big grade */}
-          <div className="mb-6 text-center">
-            <p className="mb-1 text-sm font-bold text-muted-foreground">Jouw cijfer</p>
-            {/* 10.0 → "10" */}
-            {hasGrade ? (
-              <>
-                <p className={cn("text-7xl font-black tabular-nums", cijferColor(cijfer))}>
-                  {formatCijfer(cijfer)}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                  {passed ? "✅ Voldoende!" : "Nog geen voldoende. Bekijk hieronder wat je nog kunt oefenen 💪"}
-                </p>
-              </>
+          <GradeReveal
+            marks={testQuestions.map(q => markOf(answers.find(a => a.questionId === q.id)))}
+            grade={hasGrade ? (
+              <p className={cn("text-7xl font-black tabular-nums", cijferColor(cijfer))}>
+                {formatCijfer(cijfer)}
+              </p>
             ) : (
-              <>
-                <p className="text-5xl font-black text-muted-foreground">—</p>
-                <p className="mt-2 text-sm font-semibold text-muted-foreground">
-                  {answers.length === 0
-                    ? "Nog geen cijfer: je hebt nog geen vraag beantwoord."
-                    : "Nog geen cijfer: er kon geen vraag worden nagekeken."}
-                </p>
-              </>
+              <p className="text-5xl font-black text-muted-foreground">—</p>
             )}
+          >
+            <p className="mt-1 text-sm font-semibold text-muted-foreground">
+              {hasGrade
+                ? passed ? "Voldoende!" : "Nog geen voldoende. Bekijk hieronder wat je nog kunt oefenen 💪"
+                : answers.length === 0
+                ? "Nog geen cijfer: je hebt nog geen vraag beantwoord."
+                : "Nog geen cijfer: er kon geen vraag worden nagekeken."}
+            </p>
             {unassessedCount > 0 && (
               <p className="mx-auto mt-3 max-w-md rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
                 Buffy kon {unassessedCount} open {unassessedCount === 1 ? "vraag" : "vragen"} niet nakijken.
@@ -898,22 +982,22 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                 · {formatTime(timeTaken)} bezig geweest
               </p>
             )}
-          </div>
+          </GradeReveal>
 
           {/* Stats */}
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: "Goed",       value: String(fullyCorrectCount), icon: "✅"  },
-              { label: "Deels goed", value: String(partialCount),      icon: "〰️" },
+              { label: "Goed",       value: String(fullyCorrectCount), icon: <ResultMark mark="correct" className="h-6 w-6" /> },
+              { label: "Deels goed", value: String(partialCount),      icon: <ResultMark mark="partial" className="h-6 w-6" /> },
               { label: stoppedEarly ? "Niet gemaakt" : "Overgeslagen",
                 value: stoppedEarly
                   ? String(testQuestions.length - answers.length)
                   : String(skippedCount),
-                icon: "⏭️" },
-              { label: "Tijd", value: formatTime(timeTaken), icon: "⏱️" },
+                icon: <ResultMark mark={stoppedEarly ? "todo" : "skipped"} className="h-6 w-6" /> },
+              { label: "Tijd", value: formatTime(timeTaken), icon: <span aria-hidden="true">⏱️</span> },
             ].map(({ label, value, icon }) => (
               <div key={label} className="rounded-xl border bg-card p-3 text-center">
-                <p className="text-lg mb-0.5">{icon}</p>
+                <div className="mb-1 flex h-7 items-center justify-center text-lg">{icon}</div>
                 <p className="text-lg font-bold text-foreground">{value}</p>
                 <p className="text-xs font-medium text-muted-foreground">{label}</p>
               </div>
@@ -932,9 +1016,9 @@ export function ToetsMode({ questions, paragraphTitle, paragraphs, onClose }: To
                     {"★".repeat(diff)} {label}
                   </span>
                   <div className="relative flex-1 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800">
-                    <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
+                    <div className="absolute inset-y-0 left-0 rounded-full w-full origin-left"
                       style={{
-                        width: `${pct * 100}%`,
+                        transform: `scaleX(${pct})`,
                         background: pct >= 0.7 ? "#22c55e" : pct >= 0.5 ? "#f59e0b" : C,
                       }} />
                   </div>
